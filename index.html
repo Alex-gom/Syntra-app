@@ -24,6 +24,9 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; back
 .header-logo { font-size: 17px; font-weight: 600; letter-spacing: 4px; color: var(--texto); }
 .header-title { font-size: 13px; color: var(--suave); }
 .header-right { display: flex; align-items: center; gap: 12px; }
+.btn-nuevo-proyecto { background: var(--verde); color: white; border: none; border-radius: 10px; padding: 7px 14px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: background 0.15s; white-space: nowrap; }
+.btn-nuevo-proyecto:hover { background: #1a5f38; }
+.kanban-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 16px 0 8px; margin-bottom: 4px; }
 .header-date { font-size: 12px; color: var(--suave); }
 .conn-status { font-size: 12px; font-weight: 500; }
 .conn-ok { color: #34c759; }
@@ -218,6 +221,7 @@ td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
     <div class="header-title">Plataforma operativa</div>
   </div>
   <div class="header-right">
+    <button class="btn-nuevo-proyecto" onclick="abrirNuevoProyecto()">+ Nuevo proyecto</button>
     <span class="conn-status conn-loading" id="conn-status">● Conectando...</span>
     <div class="header-date" id="fecha-actual"></div>
   </div>
@@ -524,7 +528,12 @@ function renderStats() {
 // ── KANBAN ──
 function renderKanban() {
   const board = document.getElementById('vista-kanban');
-  board.innerHTML = '<div class="kanban" id="kanban-board"></div>';
+  board.innerHTML = `
+    <div class="kanban-toolbar">
+      <div style="font-size:13px;color:var(--suave)">${proyectos.filter(p=>p.etapa<5).length} proyectos activos</div>
+      <button class="btn-nuevo-proyecto" onclick="abrirNuevoProyecto()">+ Nuevo proyecto</button>
+    </div>
+    <div class="kanban" id="kanban-board"></div>`;
   const kb = document.getElementById('kanban-board');
   ETAPAS.forEach(etapa => {
     const items = proyectos.filter(p=>p.etapa===etapa.id);
@@ -1419,6 +1428,10 @@ document.getElementById('fecha-actual').textContent = new Date().toLocaleDateStr
     if(error) throw error;
     s.textContent='● Conectado'; s.className='conn-status conn-ok';
     await cargarProyectos();
+    // Abrir modal automáticamente si viene del hub con ?nuevo=1
+    if (new URLSearchParams(window.location.search).get('nuevo') === '1') {
+      setTimeout(() => abrirNuevoProyecto(), 400);
+    }
   } catch(e) {
     s.textContent='● Sin conexión'; s.className='conn-status conn-err';
     showToast('Error de conexión','error');

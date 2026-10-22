@@ -261,6 +261,8 @@ nav {
 .modulo.mod-proyectos { border-top: 3px solid var(--verde); }
 .modulo.mod-calendario { border-top: 3px solid var(--azul); }
 .modulo.mod-finanzas   { border-top: 3px solid var(--amarillo); }
+.modulo.mod-nuevo-proyecto { border-top: 3px solid var(--verde); border: 2px dashed var(--verde); border-top: 3px solid var(--verde); }
+.mod-nuevo-proyecto .mod-icono-wrap { background: var(--verde-claro); font-size: 28px; font-weight: 300; }
 
 .mod-icono-wrap {
   width: 44px;
@@ -566,6 +568,13 @@ footer {
         </div>
       </div>
     </a>
+
+    <!-- ACCESO RÁPIDO NUEVO PROYECTO -->
+    <div class="modulo mod-nuevo-proyecto" onclick="window.open('https://project-hcjec.vercel.app/index.html?nuevo=1','_blank')" style="cursor:pointer">
+      <div class="mod-icono-wrap">＋</div>
+      <div class="mod-nombre">Nuevo Proyecto</div>
+      <div class="mod-desc">Alta rápida de un nuevo cliente y proyecto. Captura datos del cierre de venta directamente.</div>
+    </div>
 
     <!-- ADMIN CALENDARIO -->
     <a class="modulo mod-calendario" href="https://project-hcjec.vercel.app/admin-calendario.html" target="_blank">

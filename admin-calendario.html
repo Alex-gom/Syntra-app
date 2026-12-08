@@ -440,8 +440,12 @@ const GCAL_FUENTES = [
   // { nombre:'SAYCE',       color:'#6b21a8', url:'URL_SAYCE' },
 ];
 
-// Proxy CORS público — necesario porque Google Calendar bloquea fetch directo
-const CORS_PROXY = 'https://corsproxy.io/?';
+// Proxies CORS — se intentan en orden hasta que uno funcione
+const CORS_PROXIES = [
+  'https://api.allorigins.win/raw?url=',
+  'https://corsproxy.io/?',
+  'https://cors-anywhere.herokuapp.com/',
+];
 
 let gcalEventos = [];
 let gcalFiltroActivo = null; // null = todos
@@ -502,15 +506,24 @@ async function gcalCargar() {
   let errores = 0;
 
   await Promise.all(GCAL_FUENTES.map(async fuente => {
-    try {
-      const res = await fetch(CORS_PROXY + encodeURIComponent(fuente.url));
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const texto = await res.text();
-      const evs = gcalParseIcal(texto, fuente);
-      gcalEventos.push(...evs);
-    } catch(e) {
+    let ok = false;
+    for (const proxy of CORS_PROXIES) {
+      try {
+        const res = await fetch(proxy + encodeURIComponent(fuente.url), {signal: AbortSignal.timeout(8000)});
+        if (!res.ok) continue;
+        const texto = await res.text();
+        if (!texto.includes('BEGIN:VCALENDAR')) continue;
+        const evs = gcalParseIcal(texto, fuente);
+        gcalEventos.push(...evs);
+        ok = true;
+        break;
+      } catch(e) {
+        console.warn('Proxy falló:', proxy, e.message);
+      }
+    }
+    if (!ok) {
       errores++;
-      console.warn('Error cargando', fuente.nombre, e);
+      console.warn('No se pudo cargar calendario:', fuente.nombre);
     }
   }));
 

@@ -150,6 +150,7 @@ nav{background:rgba(245,245,247,.92);backdrop-filter:blur(20px);border-bottom:1p
   <div class="tab" onclick="tab('ops',this)">Operaciones <span class="pending-count" id="cnt-ops" style="display:none"></span></div>
   <div class="tab" onclick="tab('ventas',this)">Ventas <span class="pending-count" id="cnt-ventas" style="display:none"></span></div>
   <div class="tab" onclick="tab('equipo',this)">Equipo</div>
+  <div class="tab" onclick="tab('gcal',this)">📅 Google Cal</div>
 </div>
 
 <!-- ═══ CALENDARIO ═══════════════════════════════════ -->
@@ -171,6 +172,17 @@ nav{background:rgba(245,245,247,.92);backdrop-filter:blur(20px);border-bottom:1p
     <div class="cal-lbl">Jue</div><div class="cal-lbl">Vie</div><div class="cal-lbl">Sáb</div>
     <div class="cal-lbl">Dom</div>
   </div>
+</div>
+
+<!-- ═══ GOOGLE CALENDAR ════════════════════════════════ -->
+<div id="v-gcal" class="wrap" style="display:none">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+    <div style="font-size:20px;font-weight:300">Agenda SYNTRA</div>
+    <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap" id="gcal-filtros"></div>
+    <button class="btn btn-s btn-sm" onclick="gcalCargar()">↻ Actualizar</button>
+  </div>
+  <div id="gcal-estado" style="font-size:13px;color:var(--suave);margin-bottom:12px"></div>
+  <div id="gcal-lista"></div>
 </div>
 
 <!-- ═══ OPERACIONES ═══════════════════════════════════ -->
@@ -401,13 +413,192 @@ function cerrar(id){document.getElementById(id).classList.remove('open')}
 
 // ── Tabs ────────────────────────────────────────────────
 function tab(v,el){
-  ['cal','ops','ventas','equipo'].forEach(x=>document.getElementById('v-'+x).style.display='none');
+  ['cal','ops','ventas','equipo','gcal'].forEach(x=>document.getElementById('v-'+x).style.display='none');
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
   document.getElementById('v-'+v).style.display='block';
   el.classList.add('on');
   if(v==='ops') renderOps();
   if(v==='ventas'){renderVentas();poblarFiltroVendedor();}
   if(v==='equipo') renderEquipo();
+  if(v==='gcal') gcalCargar();
+}
+
+// ── Google Calendar (iCal) ──────────────────────────────
+const GCAL_FUENTES = [
+  // Agrega aquí las URLs iCal de cada calendario.
+  // Formato: { nombre, color, url }
+  // Cuando tengas los 4 calendarios reales, reemplaza estas entradas.
+  {
+    nombre: 'TEST',
+    color: '#6b21a8',
+    url: 'https://calendar.google.com/calendar/ical/dfba2873ca9bda59b1df5a62152323f5bdd525a6fc7a66de36dd5c8642f2c122%40group.calendar.google.com/public/basic.ics'
+  },
+  // Ejemplos para cuando tengas los calendarios reales:
+  // { nombre:'Operaciones', color:'#0066cc', url:'URL_OPERACIONES' },
+  // { nombre:'Paco',        color:'#1d6f42', url:'URL_PACO' },
+  // { nombre:'Ecokin',      color:'#c2410c', url:'URL_ECOKIN' },
+  // { nombre:'SAYCE',       color:'#6b21a8', url:'URL_SAYCE' },
+];
+
+// Proxy CORS público — necesario porque Google Calendar bloquea fetch directo
+const CORS_PROXY = 'https://corsproxy.io/?';
+
+let gcalEventos = [];
+let gcalFiltroActivo = null; // null = todos
+
+function gcalParseIcal(texto, fuente) {
+  const eventos = [];
+  const bloques = texto.split('BEGIN:VEVENT');
+  for (let i = 1; i < bloques.length; i++) {
+    const b = bloques[i];
+    const get = (key) => {
+      const m = b.match(new RegExp(key + '(?:;[^:]*)?:([^\\r\\n]+)'));
+      return m ? m[1].trim() : '';
+    };
+    const titulo  = get('SUMMARY') || '(sin título)';
+    const inicio  = get('DTSTART');
+    const fin     = get('DTEND');
+    const desc    = get('DESCRIPTION');
+    const lugar   = get('LOCATION');
+
+    if (!inicio) continue;
+
+    // Parsear fecha — formato YYYYMMDD o YYYYMMDDTHHmmssZ
+    const parseFecha = (s) => {
+      if (!s) return null;
+      const clean = s.replace('Z','').replace(/T/,'');
+      const y=clean.substr(0,4), mo=clean.substr(4,2), d=clean.substr(6,2);
+      const h=clean.substr(8,2)||'00', mi=clean.substr(10,2)||'00';
+      return new Date(`${y}-${mo}-${d}T${h}:${mi}:00`);
+    };
+
+    const fechaInicio = parseFecha(inicio);
+    if (!fechaInicio) continue;
+    const fechaFin    = parseFecha(fin);
+    const esTodoDia   = inicio.length === 8; // YYYYMMDD sin hora
+
+    eventos.push({ titulo, fechaInicio, fechaFin, desc, lugar, fuente, esTodoDia });
+  }
+  return eventos;
+}
+
+async function gcalCargar() {
+  const el = document.getElementById('gcal-lista');
+  const est = document.getElementById('gcal-estado');
+  el.innerHTML = '<div style="color:var(--suave);font-size:13px;padding:20px 0">Cargando calendarios…</div>';
+  est.textContent = '';
+
+  // Render filtros por calendario
+  const fEl = document.getElementById('gcal-filtros');
+  fEl.innerHTML = GCAL_FUENTES.map(f =>
+    `<button class="fil-btn${gcalFiltroActivo===null||gcalFiltroActivo===f.nombre?' on':''}"
+      style="${gcalFiltroActivo===null||gcalFiltroActivo===f.nombre?`background:${f.color};border-color:${f.color};color:#fff`:''}"
+      onclick="gcalToggleFiltro('${f.nombre}',this,'${f.color}')">${f.nombre}</button>`
+  ).join('') + `<button class="fil-btn${gcalFiltroActivo===null?' on':''}"
+    style="${gcalFiltroActivo===null?'background:#1d1d1f;border-color:#1d1d1f;color:#fff':''}"
+    onclick="gcalToggleFiltro(null,this,'#1d1d1f')">Todos</button>`;
+
+  gcalEventos = [];
+  let errores = 0;
+
+  await Promise.all(GCAL_FUENTES.map(async fuente => {
+    try {
+      const res = await fetch(CORS_PROXY + encodeURIComponent(fuente.url));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const texto = await res.text();
+      const evs = gcalParseIcal(texto, fuente);
+      gcalEventos.push(...evs);
+    } catch(e) {
+      errores++;
+      console.warn('Error cargando', fuente.nombre, e);
+    }
+  }));
+
+  if (errores > 0) {
+    est.textContent = `⚠ ${errores} calendario(s) no pudieron cargarse. Verifica las URLs.`;
+    est.style.color = 'var(--rojo)';
+  } else {
+    est.textContent = `${gcalEventos.length} eventos cargados`;
+    est.style.color = 'var(--suave)';
+  }
+
+  gcalRender();
+}
+
+function gcalToggleFiltro(nombre, btn, color) {
+  gcalFiltroActivo = nombre;
+  // Rerender filtros
+  document.querySelectorAll('#gcal-filtros .fil-btn').forEach(b => {
+    b.style.background = '';
+    b.style.borderColor = '';
+    b.style.color = '';
+    b.classList.remove('on');
+  });
+  btn.classList.add('on');
+  btn.style.background = color;
+  btn.style.borderColor = color;
+  btn.style.color = '#fff';
+  gcalRender();
+}
+
+function gcalRender() {
+  const el = document.getElementById('gcal-lista');
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+
+  let evs = gcalEventos
+    .filter(e => gcalFiltroActivo === null || e.fuente.nombre === gcalFiltroActivo)
+    .filter(e => e.fechaInicio >= hoy || (e.fechaFin && e.fechaFin >= hoy))
+    .sort((a,b) => a.fechaInicio - b.fechaInicio)
+    .slice(0, 60); // máx 60 eventos futuros
+
+  if (!evs.length) {
+    el.innerHTML = '<div style="color:var(--suave);font-size:13px;padding:30px 0;text-align:center">Sin eventos próximos</div>';
+    return;
+  }
+
+  // Agrupar por día
+  const grupos = {};
+  evs.forEach(e => {
+    const dk = e.fechaInicio.toISOString().substr(0,10);
+    if (!grupos[dk]) grupos[dk] = [];
+    grupos[dk].push(e);
+  });
+
+  const diasSemana = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+  let html = '';
+  Object.keys(grupos).sort().forEach(dk => {
+    const d = new Date(dk + 'T12:00:00');
+    const esHoy = dk === hoy.toISOString().substr(0,10);
+    const esMañana = dk === new Date(hoy.getTime()+86400000).toISOString().substr(0,10);
+    const lbl = esHoy ? 'Hoy' : esMañana ? 'Mañana' : `${diasSemana[d.getDay()]} ${d.getDate()} ${meses[d.getMonth()]}`;
+
+    html += `<div style="margin-bottom:20px">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:${esHoy?'var(--azul)':'var(--suave)'};margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--borde)">${lbl}</div>`;
+
+    grupos[dk].forEach(e => {
+      const hora = e.esTodoDia ? 'Todo el día' :
+        e.fechaInicio.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}) +
+        (e.fechaFin ? ' – ' + e.fechaFin.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}) : '');
+
+      html += `<div style="display:flex;gap:12px;padding:12px 14px;background:var(--blanco);border-radius:12px;margin-bottom:8px;border-left:4px solid ${e.fuente.color}">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:500;margin-bottom:3px">${e.titulo}</div>
+          <div style="font-size:12px;color:var(--suave);display:flex;gap:12px;flex-wrap:wrap">
+            <span>🕐 ${hora}</span>
+            ${e.lugar ? `<span>📍 ${e.lugar}</span>` : ''}
+            <span style="color:${e.fuente.color};font-weight:500">${e.fuente.nombre}</span>
+          </div>
+          ${e.desc ? `<div style="font-size:12px;color:var(--suave);margin-top:5px;white-space:pre-line">${e.desc.replace(/\\n/g,'\n').substring(0,200)}</div>` : ''}
+        </div>
+      </div>`;
+    });
+
+    html += '</div>';
+  });
+
+  el.innerHTML = html;
 }
 
 // ── Carga datos ─────────────────────────────────────────

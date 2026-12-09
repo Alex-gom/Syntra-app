@@ -143,14 +143,15 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&a
 const dos = (n) => String(n).padStart(2, '0');
 const ymd = (y, m, d) => `${y}-${dos(m + 1)}-${dos(d)}`;
 
+// Día (YYYY-MM-DD) de un instante en hora de México. Se arma con las partes
+// de la fecha y no con un idioma fijo, porque Safari y Chrome no dan el mismo formato.
+function diaMX(d) {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(d));
+  const g = (t) => p.find(x => x.type === t).value;
+  return `${g('year')}-${g('month')}-${g('day')}`;
+}
 // Fecha de hoy en hora de México (YYYY-MM-DD)
-function hoyMX() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
-}
-// Día (YYYY-MM-DD) de un instante, en hora de México
-function diaMX(iso) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso));
-}
+function hoyMX() { return diaMX(new Date()); }
 function hora(iso) {
   return new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
 }
@@ -225,7 +226,11 @@ async function cargar(forzar) {
       eventos = demoEventos();
     } else {
       const r = await fetch(`/api/agenda?from=${desde}T00:00:00Z&to=${hasta}T00:00:00Z`);
-      if (!r.ok) throw new Error('El servidor respondió ' + r.status);
+      if (!r.ok) {
+        let detalle = '';
+        try { detalle = (await r.json()).error || ''; } catch (e) {}
+        throw new Error('El servidor respondió ' + r.status + (detalle ? ' — ' + detalle : '') + ` (${desde} a ${hasta})`);
+      }
       const j = await r.json();
       eventos = j.eventos || [];
       errores = j.errores || [];

@@ -268,6 +268,17 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); c
 .det-campo{border-radius:16px;padding:16px}
 .det-label{font-size:13px;text-transform:none;letter-spacing:0}
 .det-valor{font-size:17px;font-weight:500}
+.det-hero{padding:4px 0 20px}
+.det-hero-tipo{font-size:15px;color:var(--suave)}
+.det-hero-monto{font-size:clamp(40px,9vw,56px);font-weight:300;letter-spacing:-.04em;line-height:1.1;margin-top:2px}
+.det-hero-monto.ing{color:var(--verde)}.det-hero-monto.egr{color:var(--texto)}
+.det-lista{border-top:1px solid #e5e5ea}
+.det-fila{display:flex;justify-content:space-between;gap:24px;padding:14px 0;border-bottom:1px solid #f0f0f3;font-size:15px}
+.det-fila span:first-child{color:var(--suave);flex-shrink:0}
+.det-fila span:last-child{text-align:right;font-weight:500;overflow-wrap:anywhere}
+.btn-texto-rojo{background:transparent;color:var(--rojo);padding:0 8px}
+.btn-texto-rojo:hover{background:#fbeceb}
+#modal-detalle .modal-footer{align-items:center}
 @media(max-width:700px){.anual-stats,.anual-dos{grid-template-columns:1fr}.stats-row{grid-template-columns:1fr 1fr!important}.mov-item{grid-template-columns:70px 1fr auto;padding:14px 18px}.mov-item>div:nth-child(3),.mov-item>div:nth-child(4){display:none}.contenido{padding:0 16px 48px}.header{padding:0 16px}.grafica-card,.balance-card{padding:24px 20px}.form-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -846,11 +857,11 @@ async function guardarMovimiento() {
       if (proyData) {
         const nuevoCobrado = (proyData.cobrado || 0) + monto;
         await db.from('proyectos').update({ cobrado: nuevoCobrado }).eq('id', parseInt(proyId));
-        showToast(`Pago registrado y proyecto "${proy.clientes?.nombre}" actualizado ✓`, 'success');
+        showToast(`Pago registrado y proyecto "${proy.clientes?.nombre}" actualizado`, 'success');
       }
     }
   } else {
-    showToast('Movimiento registrado ✓', 'success');
+    showToast('Movimiento registrado', 'success');
   }
 
   cerrarModal('modal-nuevo');
@@ -861,30 +872,34 @@ function verDetalle(id) {
   const m = movimientos.find(x => x.id === id);
   if (!m) return;
   const proyNombre = m.proyectos?.clientes?.nombre;
+  const ing = m.tipo === 'ingreso';
+  const fila = (l, v) => `<div class="det-fila"><span>${l}</span><span>${v}</span></div>`;
   document.getElementById('det-titulo').textContent = m.concepto;
   document.getElementById('det-body').innerHTML = `
-    <div class="det-grid">
-      <div class="det-campo"><div class="det-label">Tipo</div><div class="det-valor" style="color:${m.tipo==='ingreso'?'var(--verde)':'var(--rojo)'};font-weight:600">${m.tipo==='ingreso'?'Ingreso':'Egreso'}</div></div>
-      <div class="det-campo"><div class="det-label">Monto</div><div class="det-valor" style="font-weight:700;color:${m.tipo==='ingreso'?'var(--verde)':'var(--rojo)'}">${m.tipo==='ingreso'?'+':'-'}${fmt(m.monto)}</div></div>
-      <div class="det-campo"><div class="det-label">Categoría</div><div class="det-valor">${getCatLabel(m.categoria)}</div></div>
-      <div class="det-campo"><div class="det-label">Fecha</div><div class="det-valor">${fmtFecha(m.fecha)}</div></div>
-      <div class="det-campo"><div class="det-label">Cuenta</div><div class="det-valor">${m.cuenta==='efectivo'?'Efectivo':'Syntra (Banco)'}</div></div>
-      <div class="det-campo"><div class="det-label">Factura</div><div class="det-valor">${m.tiene_factura==='si'?'✓ Con factura':m.tiene_factura==='pendiente'?'⏳ Pendiente':'Sin factura'}</div></div>
-      ${proyNombre ? `<div class="det-campo" style="grid-column:1/-1"><div class="det-label">Proyecto</div><div class="det-valor">${proyNombre}</div></div>` : ''}
-      ${m.notas ? `<div class="det-campo" style="grid-column:1/-1"><div class="det-label">Notas</div><div class="det-valor">${m.notas}</div></div>` : ''}
+    <div class="det-hero">
+      <div class="det-hero-tipo">${ing ? 'Ingreso' : 'Egreso'}</div>
+      <div class="det-hero-monto ${ing ? 'ing' : 'egr'}">${ing ? '+' : '-'}${fmt(m.monto)}</div>
+    </div>
+    <div class="det-lista">
+      ${fila('Categoría', getCatLabel(m.categoria))}
+      ${fila('Fecha', fmtFecha(m.fecha))}
+      ${fila('Cuenta', m.cuenta === 'efectivo' ? 'Efectivo' : 'Syntra (Banco)')}
+      ${fila('Factura', m.tiene_factura === 'si' ? 'Con factura' : m.tiene_factura === 'pendiente' ? 'Pendiente' : 'Sin factura')}
+      ${proyNombre ? fila('Proyecto', proyNombre) : ''}
+      ${m.notas ? fila('Notas', m.notas) : ''}
     </div>`;
   document.getElementById('det-footer').innerHTML = `
-    <button class="btn btn-danger" onclick="eliminarMovimiento(${id})">Eliminar</button>
+    <button class="btn btn-texto-rojo" onclick="eliminarMovimiento(${id})">Eliminar</button>
     <div style="flex:1"></div>
-    <button class="btn btn-secondary" onclick="editarMovimiento(${id})">✏️ Editar</button>
-    <button class="btn btn-secondary" onclick="cerrarModal('modal-detalle')">Cerrar</button>`;
+    <button class="btn btn-secondary" onclick="cerrarModal('modal-detalle')">Cerrar</button>
+    <button class="btn btn-primary" onclick="editarMovimiento(${id})">Editar</button>`;
   document.getElementById('modal-detalle').classList.add('open');
 }
 
 function editarMovimiento(id) {
   const m = movimientos.find(x => x.id === id);
   if (!m) return;
-  document.getElementById('det-titulo').textContent = `✏️ Editar — ${m.concepto}`;
+  document.getElementById('det-titulo').textContent = `Editar movimiento`;
   document.getElementById('det-body').innerHTML = `
     <div class="form-grid">
       <div class="form-campo full">
@@ -920,7 +935,7 @@ function editarMovimiento(id) {
       </div>
     </div>`;
   document.getElementById('det-footer').innerHTML = `
-    <button class="btn btn-secondary" onclick="verDetalle(${id})">← Cancelar</button>
+    <button class="btn btn-secondary" onclick="verDetalle(${id})">Cancelar</button>
     <div style="flex:1"></div>
     <button class="btn btn-primary" onclick="guardarEdicionMovimiento(${id})">Guardar</button>`;
 }
@@ -937,7 +952,7 @@ async function guardarEdicionMovimiento(id) {
   if (!updates.concepto) { showToast('El concepto es obligatorio', 'error'); return; }
   const { error } = await db.from('movimientos').update(updates).eq('id', id);
   if (error) { showToast('Error al guardar', 'error'); return; }
-  showToast('Movimiento actualizado ✓', 'success');
+  showToast('Movimiento actualizado', 'success');
   cerrarModal('modal-detalle');
   await cargarMovimientos();
 }

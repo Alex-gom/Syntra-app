@@ -268,6 +268,28 @@ td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
 .nota-campo a{display:inline-block;margin-top:4px;color:var(--verde);text-decoration:none;font-weight:500}
 .form-seccion{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:8px 0 12px;padding-top:16px;border-top:1px solid #e5e5ea}
 @media(max-width:560px){.form-grid{grid-template-columns:1fr}.modal-body,.modal-header,.modal-footer{padding-left:20px;padding-right:20px}}
+
+/* ── DETALLE DE PROYECTO ── */
+.modal-section{margin-bottom:28px}
+.modal-section-titulo{font-size:17px;font-weight:600;letter-spacing:-.01em;text-transform:none;color:var(--texto);margin-bottom:12px}
+.modal-grid{gap:12px}
+.modal-campo{background:#f5f5f7;border-radius:16px;padding:16px}
+.modal-campo-label{font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;margin-bottom:4px}
+.modal-campo-valor{font-size:17px;font-weight:500;letter-spacing:-.01em}
+.checklist{gap:8px}
+.check-item{background:#f5f5f7;border:0;border-radius:16px;padding:14px 16px;gap:14px}
+.check-item.ok{background:#eaf4ee;border:0}
+.check-item.alerta{background:#fbf3e0;border:0}
+.check-box{width:24px;height:24px;border-radius:50%;border:1.5px solid #c7c7cc;background:#fff;font-size:13px}
+.check-item.ok .check-box{background:var(--verde);border-color:var(--verde)}
+.check-label{font-size:15px;font-weight:500}
+.check-sub{font-size:13px}
+.alerta-panel{background:#fbf3e0;border:0;border-radius:16px;padding:14px 18px}
+.alerta-panel-texto{font-size:14px;color:#8a5a00}
+.info-panel{background:#f5f5f7;border:0;border-radius:16px;padding:14px 18px}
+.info-panel-titulo{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--texto)}
+.info-panel-texto{font-size:14px;color:var(--suave)}
+.modal-footer .btn-danger{background:transparent;border:0;color:var(--rojo)}
 </style>
 </head>
 <body>
@@ -432,7 +454,7 @@ td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
     </div>
     <div class="modal-body">
       <div class="form-grid">
-        <div class="form-campo full"><label>Nombre del cliente *</label><input type="text" id="np-nombre" placeholder="Ej. Juan García" oninput="actualizarLinkCalendario()"></div>
+        <div class="form-campo full"><label>Nombre del cliente *</label><input type="text" id="np-nombre" placeholder="Ej. Juan García"></div>
         <div class="form-campo"><label>Teléfono</label><input type="text" id="np-telefono" placeholder="442 123 4567"></div>
         <div class="form-campo"><label>Vendedor</label>
           <select id="np-vendedor">
@@ -473,13 +495,6 @@ td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
             <option value="no">Aún no se hace</option>
             <option value="si">Ya se hizo</option>
           </select>
-        </div>
-        <div class="form-campo full"><label>Fecha de instalación</label>
-          <input type="date" id="np-fecha" oninput="actualizarLinkCalendario()">
-          <div class="nota-campo">
-            Fecha tentativa. La fecha oficial se agenda en Google Calendar como <b>🔧 Instalación · Cliente · Colonia</b>, en «SYNTRA · Operaciones» o en el calendario del maquilador, y aparece sola en la Agenda del hub.
-            <a id="np-cal-link" href="#" target="_blank" rel="noopener" style="display:none">Agendar en Google Calendar ›</a>
-          </div>
         </div>
         <div class="form-campo"><label>Trámite CFE</label>
           <select id="np-cfe">
@@ -590,7 +605,7 @@ function renderStats() {
   const deudaInstalacion = proyectos.filter(p=>p.etapa===3).reduce((s,p)=>s+((p.monto||0)-(p.cobrado||0)),0);
   const deudaPostInstalacion = proyectos.filter(p=>p.etapa===4).reduce((s,p)=>s+((p.monto||0)-(p.cobrado||0)),0);
   const deudaCerrados = proyectos.filter(p=>p.etapa===5).reduce((s,p)=>s+((p.monto||0)-(p.cobrado||0)),0);
-  const matPendiente = proyectos.filter(p=>p.etapa<=3&&(!p.mat_paneles_ok||!p.mat_inversor_ok||!p.mat_estructura_ok||(p.tiene_bateria&&(!p.mat_bateria_ok||!p.mat_inversor_bateria_ok)))).length;
+  const matPendiente = proyectos.filter(p=>p.etapa<=3&&(!p.mat_paneles_ok||!p.mat_inversor_ok||(p.tiene_bateria&&(!p.mat_bateria_ok||!p.mat_inversor_bateria_ok)))).length;
 
   document.getElementById('stats-row').innerHTML = `
     <div class="stat-card"><div class="stat-label">Proyectos activos</div><div class="stat-valor">${activos.length}</div><div class="stat-sub">de ${proyectos.length} totales</div></div>
@@ -614,7 +629,7 @@ function renderStats() {
 function renderKanban() {
   const board = document.getElementById('vista-kanban');
   const activos = proyectos.filter(p=>p.etapa<5).length;
-  const listos = proyectos.filter(p=>p.etapa===2&&p.mat_paneles_ok&&p.mat_inversor_ok&&p.mat_estructura_ok&&p.paco_confirmado&&(!p.tiene_bateria||(p.mat_bateria_ok&&p.mat_inversor_bateria_ok))).length;
+  const listos = proyectos.filter(p=>p.etapa===2&&p.mat_paneles_ok&&p.mat_inversor_ok&&p.paco_confirmado&&(!p.tiene_bateria||(p.mat_bateria_ok&&p.mat_inversor_bateria_ok))).length;
   const sub = document.getElementById('enc-sub');
   if (sub) sub.textContent = activos + (activos===1?' activo':' activos') + (listos ? ' · ' + listos + (listos===1?' listo para instalar':' listos para instalar') : '');
   board.innerHTML = `<div class="kanban" id="kanban-board"></div>`;
@@ -633,8 +648,8 @@ function renderKanban() {
           items.map(p=>{
             const nombre = p.clientes?.nombre||'Sin nombre';
             const pendiente = (p.monto||0)-(p.cobrado||0);
-            const checklistOk = p.mat_paneles_ok&&p.mat_inversor_ok&&p.mat_estructura_ok&&p.paco_confirmado&&(!p.tiene_bateria||(p.mat_bateria_ok&&p.mat_inversor_bateria_ok));
-            const matFalta = p.etapa<=3&&(!p.mat_paneles_ok||!p.mat_inversor_ok||!p.mat_estructura_ok||(p.tiene_bateria&&(!p.mat_bateria_ok||!p.mat_inversor_bateria_ok)));
+            const checklistOk = p.mat_paneles_ok&&p.mat_inversor_ok&&p.paco_confirmado&&(!p.tiene_bateria||(p.mat_bateria_ok&&p.mat_inversor_bateria_ok));
+            const matFalta = p.etapa<=3&&(!p.mat_paneles_ok||!p.mat_inversor_ok||(p.tiene_bateria&&(!p.mat_bateria_ok||!p.mat_inversor_bateria_ok)));
             const sinPaco = p.etapa<=3&&!p.paco_confirmado;
             return `<div class="tarjeta" onclick="verDetalle(${p.id})">
               <div class="tarjeta-nombre">${esc(nombre)}</div>
@@ -743,8 +758,8 @@ function renderMateriales() {
     return;
   }
 
-  const porComprar = enPreparacion.filter(p=>!p.mat_paneles_ok||!p.mat_inversor_ok||!p.mat_estructura_ok||(p.tiene_bateria&&(!p.mat_bateria_ok||!p.mat_inversor_bateria_ok)));
-  const completos = enPreparacion.filter(p=>p.mat_paneles_ok&&p.mat_inversor_ok&&p.mat_estructura_ok&&(!p.tiene_bateria||(p.mat_bateria_ok&&p.mat_inversor_bateria_ok)));
+  const porComprar = enPreparacion.filter(p=>!p.mat_paneles_ok||!p.mat_inversor_ok||(p.tiene_bateria&&(!p.mat_bateria_ok||!p.mat_inversor_bateria_ok)));
+  const completos = enPreparacion.filter(p=>p.mat_paneles_ok&&p.mat_inversor_ok&&(!p.tiene_bateria||(p.mat_bateria_ok&&p.mat_inversor_bateria_ok)));
 
   // TOTALES CONSOLIDADOS
   const totalPaneles = porComprar.filter(p=>!p.mat_paneles_ok).reduce((s,p)=>s+(p.paneles||0),0);
@@ -1010,15 +1025,14 @@ async function verDetalle(id) {
 
   // ETAPA 1-2: VENTA / PREPARACIÓN
   if (p.etapa<=2) {
-    const checklistOk = p.mat_paneles_ok&&p.mat_inversor_ok&&p.mat_estructura_ok&&p.paco_confirmado&&(!p.tiene_bateria||(p.mat_bateria_ok&&p.mat_inversor_bateria_ok));
+    const checklistOk = p.mat_paneles_ok&&p.mat_inversor_ok&&p.paco_confirmado&&(!p.tiene_bateria||(p.mat_bateria_ok&&p.mat_inversor_bateria_ok));
     const alertas = [];
-    if (!p.mat_paneles_ok||!p.mat_inversor_ok||!p.mat_estructura_ok) alertas.push('Materiales incompletos');
+    if (!p.mat_paneles_ok||!p.mat_inversor_ok) alertas.push('Materiales incompletos');
     if (p.tiene_bateria&&(!p.mat_bateria_ok||!p.mat_inversor_bateria_ok)) alertas.push('Materiales de batería pendientes');
-    if (!p.paco_confirmado) alertas.push('Paco Márquez por confirmar');
-    if (!p.fecha_instalacion) alertas.push('Sin fecha de instalación');
+    if (!p.paco_confirmado) alertas.push('Maquilador por confirmar');
     if (p.levantamiento_tecnico===false) alertas.push('Falta levantamiento técnico');
-    if (alertas.length>0) bodyHtml += `<div class="alerta-panel"><span style="font-size:18px">⚠</span><div class="alerta-panel-texto">${alertas.join(' · ')}</div></div>`;
-    if (checklistOk) bodyHtml += `<div style="background:var(--verde-claro);border:1px solid var(--verde);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px"><span style="font-size:18px">✅</span><div style="font-size:13px;font-weight:600;color:var(--verde)">Checklist completo — listo para avanzar a Instalación</div></div>`;
+    if (alertas.length>0) bodyHtml += `<div class="alerta-panel"><div class="alerta-panel-texto">${alertas.join(' · ')}</div></div>`;
+    if (checklistOk) bodyHtml += `<div style="background:var(--verde-claro);border:1px solid var(--verde);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px"><div style="font-size:13px;font-weight:600;color:var(--verde)">Checklist completo — listo para avanzar a Instalación</div></div>`;
     bodyHtml += `
       <div class="modal-section">
         <div class="modal-section-titulo">Preparación — Checklist</div>
@@ -1035,19 +1049,15 @@ async function verDetalle(id) {
             <div class="check-box">${p.mat_inversor_ok?'✓':''}</div>
             <div><div class="check-label">Inversor comprado</div><div class="check-sub">${p.inversor||'Growatt'}</div></div>
           </div>
-          <div class="check-item ${p.mat_estructura_ok?'ok':''}" onclick="toggleCheck(${id},'mat_estructura_ok',${!p.mat_estructura_ok})">
-            <div class="check-box">${p.mat_estructura_ok?'✓':''}</div>
-            <div><div class="check-label">Estructura comprada</div><div class="check-sub">ALUMINEX · ${p.paneles||'—'} módulos</div></div>
-          </div>
           <div class="check-item ${p.paco_confirmado?'ok':''}" onclick="toggleCheck(${id},'paco_confirmado',${!p.paco_confirmado})">
             <div class="check-box">${p.paco_confirmado?'✓':''}</div>
-            <div><div class="check-label">Paco Márquez confirmado</div><div class="check-sub">${p.fecha_instalacion?'📅 '+p.fecha_instalacion:'Sin fecha asignada'}</div></div>
+            <div><div class="check-label">Maquilador confirmado</div><div class="check-sub">Quien hará la instalación</div></div>
           </div>
         </div>
       </div>
       ${p.tiene_bateria?`
       <div class="modal-section">
-        <div class="modal-section-titulo">🔋 Sistema de batería — Luxpower</div>
+        <div class="modal-section-titulo">Sistema de batería · Luxpower</div>
         <div class="checklist">
           <div class="check-item ${p.mat_bateria_ok?'ok':''}" onclick="toggleCheck(${id},'mat_bateria_ok',${!p.mat_bateria_ok})">
             <div class="check-box">${p.mat_bateria_ok?'✓':''}</div>
@@ -1065,24 +1075,23 @@ async function verDetalle(id) {
           <div class="modal-campo"><div class="modal-campo-label">Monto total</div><div class="modal-campo-valor" style="color:var(--verde)">${fmt(p.monto)}</div></div>
           <div class="modal-campo"><div class="modal-campo-label">Cobrado</div><div class="modal-campo-valor">${fmt(p.cobrado)} (${pct(p.cobrado,p.monto)}%)</div></div>
           <div class="modal-campo"><div class="modal-campo-label">Por cobrar</div><div class="modal-campo-valor" style="color:var(--suave)">${fmt(pendiente)} (en planeación)</div></div>
-          <div class="modal-campo"><div class="modal-campo-label">Fecha instalación</div><div class="modal-campo-valor">${p.fecha_instalacion||'Por definir'}</div></div>
         </div>
       </div>`;
   }
 
   // ETAPA 3: INSTALACIÓN
   if (p.etapa===3) {
-    if (pendiente>0) bodyHtml += `<div class="info-panel"><div class="info-panel-titulo">💰 Cobro en instalación</div><div class="info-panel-texto">Saldo pendiente: <strong>${fmt(pendiente)}</strong></div></div>`;
+    if (pendiente>0) bodyHtml += `<div class="info-panel"><div class="info-panel-titulo">Cobro en instalación</div><div class="info-panel-texto">Saldo pendiente: <strong>${fmt(pendiente)}</strong></div></div>`;
     bodyHtml += `
       <div class="modal-section">
         <div class="modal-section-titulo">Estado de instalación</div>
         <div class="checklist">
           <div class="check-item ${p.paco_confirmado?'ok':'alerta'}">
             <div class="check-box">${p.paco_confirmado?'✓':'!'}</div>
-            <div><div class="check-label">Paco Márquez ${p.paco_confirmado?'confirmado':'por confirmar'}</div><div class="check-sub">${p.fecha_instalacion?'📅 '+p.fecha_instalacion:'Sin fecha'}</div></div>
+            <div><div class="check-label">Maquilador ${p.paco_confirmado?'confirmado':'por confirmar'}</div></div>
           </div>
-          <div class="check-item ${p.mat_paneles_ok&&p.mat_inversor_ok&&p.mat_estructura_ok?'ok':'alerta'}">
-            <div class="check-box">${p.mat_paneles_ok&&p.mat_inversor_ok&&p.mat_estructura_ok?'✓':'!'}</div>
+          <div class="check-item ${p.mat_paneles_ok&&p.mat_inversor_ok?'ok':'alerta'}">
+            <div class="check-box">${p.mat_paneles_ok&&p.mat_inversor_ok?'✓':'!'}</div>
             <div><div class="check-label">Material completo</div><div class="check-sub">${p.paneles||'—'} paneles · ${p.inversor||'—'}</div></div>
           </div>
         </div>
@@ -1093,44 +1102,36 @@ async function verDetalle(id) {
           <div class="modal-campo"><div class="modal-campo-label">Monto total</div><div class="modal-campo-valor" style="color:var(--verde)">${fmt(p.monto)}</div></div>
           <div class="modal-campo"><div class="modal-campo-label">Cobrado</div><div class="modal-campo-valor">${fmt(p.cobrado)} (${pct(p.cobrado,p.monto)}%)</div></div>
           <div class="modal-campo"><div class="modal-campo-label">Por cobrar</div><div class="modal-campo-valor" style="color:var(--sol);font-weight:700">${fmt(pendiente)} (en instalación)</div></div>
-          <div class="modal-campo"><div class="modal-campo-label">CFE</div><div class="modal-campo-valor">${!p.cfe||p.cfe==='no'?'No aplica':p.cfe==='pendiente'?'⏳ Pendiente':p.cfe==='proceso'?'🔄 En proceso':'✓ Listo'}</div></div>
+          <div class="modal-campo"><div class="modal-campo-label">CFE</div><div class="modal-campo-valor">${!p.cfe||p.cfe==='no'?'No aplica':p.cfe==='pendiente'?'Pendiente':p.cfe==='proceso'?'En proceso':'Listo'}</div></div>
         </div>
       </div>`;
   }
 
   // ETAPA 4-5: POST-INSTALACIÓN
   if (p.etapa>=4) {
-    if (pendiente>0) bodyHtml += `<div class="alerta-panel"><span style="font-size:18px">💰</span><div class="alerta-panel-texto">Saldo crítico: ${fmt(pendiente)} — instalación terminada, pendiente de cobro</div></div>`;
-    else bodyHtml += `<div style="background:var(--verde-claro);border:1px solid var(--verde);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px"><span style="font-size:18px">✅</span><div style="font-size:13px;font-weight:600;color:var(--verde)">Cobro completo</div></div>`;
+    if (pendiente>0) bodyHtml += `<div class="alerta-panel"><div class="alerta-panel-texto">Saldo crítico: ${fmt(pendiente)} — instalación terminada, pendiente de cobro</div></div>`;
+    else bodyHtml += `<div style="background:var(--verde-claro);border:1px solid var(--verde);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px"><div style="font-size:13px;font-weight:600;color:var(--verde)">Cobro completo</div></div>`;
     bodyHtml += `
       <div class="modal-section">
         <div class="modal-section-titulo">Estado post-instalación</div>
         <div class="modal-grid">
           <div class="modal-campo"><div class="modal-campo-label">Saldo por cobrar</div><div class="modal-campo-valor" style="color:${pendiente>0?'var(--rojo)':'var(--verde)'};font-weight:700">${pendiente>0?fmt(pendiente):'✓ Completo'}</div></div>
-          <div class="modal-campo"><div class="modal-campo-label">Trámite CFE</div><div class="modal-campo-valor">${!p.cfe||p.cfe==='no'?'No aplica':p.cfe==='pendiente'?'⏳ Pendiente':p.cfe==='proceso'?'🔄 En proceso':'✓ Completado'}</div></div>
+          <div class="modal-campo"><div class="modal-campo-label">Trámite CFE</div><div class="modal-campo-valor">${!p.cfe||p.cfe==='no'?'No aplica':p.cfe==='pendiente'?'Pendiente':p.cfe==='proceso'?'En proceso':'✓ Completado'}</div></div>
           <div class="modal-campo"><div class="modal-campo-label">Servicios extras</div><div class="modal-campo-valor">${p.extras||'Ninguno'}</div></div>
           <div class="modal-campo"><div class="modal-campo-label">Cobrado</div><div class="modal-campo-valor">${fmt(p.cobrado)} (${pct(p.cobrado,p.monto)}%)</div></div>
         </div>
       </div>`;
   }
 
-  bodyHtml += `
-    <div class="modal-section">
-      <div class="modal-section-titulo">Avance del proyecto</div>
-      <div class="etapas-lista">
-        ${ETAPAS.map(e=>`<div class="etapa-item ${e.id<p.etapa?'completada':e.id===p.etapa?'activa':''}"><div class="etapa-check">${e.id<p.etapa?'✓':e.id===p.etapa?'●':''}</div><div class="etapa-nombre-modal">${e.nombre}</div></div>`).join('')}
-      </div>
-    </div>`;
-
   document.getElementById('modal-body').innerHTML = bodyHtml;
   document.getElementById('modal-footer').innerHTML = `
     <button class="btn btn-danger" onclick="eliminarProyecto(${id})">Eliminar</button>
     <div style="flex:1"></div>
-    <button class="btn btn-secondary" onclick="abrirEdicion(${id})">✏️ Editar</button>
-    ${p.etapa>1?`<button class="btn btn-secondary" onclick="cambiarEtapa(${id},${p.etapa-1})">← Regresar</button>`:''}
+    <button class="btn btn-secondary" onclick="abrirEdicion(${id})">Editar</button>
+    ${p.etapa>1?`<button class="btn btn-secondary" onclick="cambiarEtapa(${id},${p.etapa-1})">Regresar</button>`:''}
     ${p.etapa<5?`<button class="btn btn-primary" onclick="cambiarEtapa(${id},${p.etapa+1})">Avanzar → ${getEtapaNombre(p.etapa+1)}</button>`:
       (p.monto||0)===(p.cobrado||0)&&p.cobrado>0
-        ?`<button class="btn btn-primary" onclick="archivarProyecto(${id})">🗃 Archivar proyecto</button>`
+        ?`<button class="btn btn-primary" onclick="archivarProyecto(${id})">Archivar proyecto</button>`
         :`<span style="color:var(--suave);font-weight:500;font-size:13px">Cobro pendiente para archivar</span>`}`;
   document.getElementById('modal-detalle').classList.add('open');
 }
@@ -1141,7 +1142,7 @@ async function toggleCheck(id, campo, valor) {
   const p = proyectos.find(x=>x.id===id);
   if (p && p.etapa===2) {
     const updated = {...p, [campo]: valor};
-    const checklistOk = updated.mat_paneles_ok&&updated.mat_inversor_ok&&updated.mat_estructura_ok&&updated.paco_confirmado&&(!updated.tiene_bateria||(updated.mat_bateria_ok&&updated.mat_inversor_bateria_ok));
+    const checklistOk = updated.mat_paneles_ok&&updated.mat_inversor_ok&&updated.paco_confirmado&&(!updated.tiene_bateria||(updated.mat_bateria_ok&&updated.mat_inversor_bateria_ok));
     if (checklistOk) {
       await db.from('proyectos').update({etapa:3}).eq('id', id);
       showToast('✅ Checklist completo — avanzado a Instalación','success');
@@ -1229,7 +1230,7 @@ async function desarchivarProyecto(id) {
 function abrirEdicion(id) {
   const p = proyectos.find(x=>x.id===id);
   if (!p) return;
-  document.getElementById('modal-nombre').textContent = `✏️ Editar — ${p.clientes?.nombre||''}`;
+  document.getElementById('modal-nombre').textContent = `Editar — ${p.clientes?.nombre||''}`;
   document.getElementById('modal-body').innerHTML = `
     <div class="form-grid">
       <div class="form-campo"><label>Monto total ($)</label><input type="number" id="ed-monto" value="${p.monto||0}"></div>
@@ -1243,7 +1244,6 @@ function abrirEdicion(id) {
           <option value="Growatt 6k" ${p.inversor==='Growatt 6k'?'selected':''}>Growatt 6k</option>
         </select>
       </div>
-      <div class="form-campo"><label>Fecha instalación</label><input type="date" id="ed-fecha" value="${p.fecha_instalacion||''}"></div>
       <div class="form-campo"><label>Trámite CFE</label>
         <select id="ed-cfe">
           <option value="no" ${p.cfe==='no'||!p.cfe?'selected':''}>No aplica</option>
@@ -1324,7 +1324,6 @@ async function guardarEdicion(id) {
     cobrado: parseFloat(document.getElementById('ed-cobrado').value)||0,
     paneles: parseInt(document.getElementById('ed-paneles').value)||0,
     inversor: document.getElementById('ed-inversor').value,
-    fecha_instalacion: document.getElementById('ed-fecha').value||null,
     cfe: document.getElementById('ed-cfe').value,
     extras: document.getElementById('ed-extras').value,
     notas: document.getElementById('ed-notas').value,
@@ -1363,17 +1362,6 @@ function toggleInversorOtro() {
   const otro = document.getElementById('np-inversor').value === '__otro';
   document.getElementById('np-inversor-otro-wrap').style.display = otro ? 'flex' : 'none';
 }
-function actualizarLinkCalendario() {
-  const a = document.getElementById('np-cal-link'); if (!a) return;
-  const fecha = document.getElementById('np-fecha').value;
-  const nombre = document.getElementById('np-nombre').value.trim();
-  if (!fecha) { a.style.display = 'none'; return; }
-  const d = fecha.replace(/-/g,'');
-  const fin = new Date(fecha + 'T12:00:00'); fin.setDate(fin.getDate()+1);
-  const f2 = fin.getFullYear() + String(fin.getMonth()+1).padStart(2,'0') + String(fin.getDate()).padStart(2,'0');
-  a.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('🔧 Instalación · ' + (nombre || 'Cliente')) + '&dates=' + d + '/' + f2;
-  a.style.display = 'inline-block';
-}
 function abrirNuevoProyecto() { document.getElementById('modal-nuevo').classList.add('open'); }
 
 async function agregarProyecto() {
@@ -1406,7 +1394,6 @@ async function agregarProyecto() {
     vendedor: document.getElementById('np-vendedor').value,
     requiere_factura: factura === 'si',
     levantamiento_tecnico: document.getElementById('np-levantamiento').value === 'si',
-    fecha_instalacion: document.getElementById('np-fecha').value||null,
     cfe: document.getElementById('np-cfe').value,
     extras: document.getElementById('np-extras').value,
     notas: document.getElementById('np-notas').value,
@@ -1426,8 +1413,8 @@ async function agregarProyecto() {
   if (errP) { showToast('Error al crear proyecto: ' + (errP.message||''),'error'); return; }
   if (faltanColumnas) alert('El proyecto se creó, pero NO se guardó si requiere factura ni el levantamiento técnico: falta correr el SQL de columnas nuevas en Supabase (archivo sql/2026-12-09-nuevo-proyecto.sql).');
   showToast('Proyecto creado ✓','success');
-  ['np-nombre','np-telefono','np-paneles','np-monto','np-anticipo','np-fecha','np-notas','np-inversor-otro'].forEach(i=>{const e=document.getElementById(i); if(e) e.value='';});
-  document.getElementById('np-factura').value=''; document.getElementById('np-inversor').value=''; toggleInversorOtro(); actualizarLinkCalendario();
+  ['np-nombre','np-telefono','np-paneles','np-monto','np-anticipo','np-notas','np-inversor-otro'].forEach(i=>{const e=document.getElementById(i); if(e) e.value='';});
+  document.getElementById('np-factura').value=''; document.getElementById('np-inversor').value=''; toggleInversorOtro();
   cerrarModal('modal-nuevo');
   await cargarProyectos();
 }

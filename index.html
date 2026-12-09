@@ -568,6 +568,8 @@ const ETAPAS = [
 ];
 
 let proyectos = [];
+let porAprobar = [];
+const getProyecto = id => proyectos.find(x=>x.id===id) || porAprobar.find(x=>x.id===id);
 let filtroActual = 'todos';
 let vistaActual = 'kanban';
 let calMes = new Date();
@@ -588,9 +590,10 @@ function showToast(msg, type='') {
 function cerrarModal(id) { document.getElementById(id).classList.remove('open'); }
 
 async function cargarProyectos() {
-  const { data, error } = await db.from('proyectos').select('*, clientes(nombre,telefono,email)').eq('estado_aprobacion', 'aprobado').eq('archivado', false).order('created_at',{ascending:false});
+  const { data, error } = await db.from('proyectos').select('*, clientes(nombre,telefono,email)').in('estado_aprobacion', ['aprobado','pendiente']).eq('archivado', false).order('created_at',{ascending:false});
   if (error) { showToast('Error al cargar proyectos','error'); return; }
-  proyectos = data||[];
+  porAprobar = (data||[]).filter(p=>p.estado_aprobacion==='pendiente');
+  proyectos = (data||[]).filter(p=>p.estado_aprobacion!=='pendiente');
   renderTodo();
 }
 
@@ -629,13 +632,14 @@ function renderStats() {
 function renderKanban() {
   const board = document.getElementById('vista-kanban');
   const activos = proyectos.filter(p=>p.etapa<5).length;
+  const nAprobar = porAprobar.length;
   const listos = proyectos.filter(p=>p.etapa===2&&p.mat_paneles_ok&&p.mat_inversor_ok&&p.paco_confirmado&&(!p.tiene_bateria||(p.mat_bateria_ok&&p.mat_inversor_bateria_ok))).length;
   const sub = document.getElementById('enc-sub');
-  if (sub) sub.textContent = activos + (activos===1?' activo':' activos') + (listos ? ' · ' + listos + (listos===1?' listo para instalar':' listos para instalar') : '');
+  if (sub) sub.textContent = activos + (activos===1?' activo':' activos') + (nAprobar ? ' · ' + nAprobar + (nAprobar===1?' por aprobar':' por aprobar') : '') + (listos ? ' · ' + listos + (listos===1?' listo para instalar':' listos para instalar') : '');
   board.innerHTML = `<div class="kanban" id="kanban-board"></div>`;
   const kb = document.getElementById('kanban-board');
-  ETAPAS.forEach(etapa => {
-    const items = proyectos.filter(p=>p.etapa===etapa.id);
+  [{id:0, nombre:'Aprobación de proyecto'}, ...ETAPAS].forEach(etapa => {
+    const items = etapa.id===0 ? porAprobar : proyectos.filter(p=>p.etapa===etapa.id);
     const col = document.createElement('div');
     col.className = 'columna';
     col.innerHTML = `
@@ -651,6 +655,13 @@ function renderKanban() {
             const checklistOk = p.mat_paneles_ok&&p.mat_inversor_ok&&p.paco_confirmado&&(!p.tiene_bateria||(p.mat_bateria_ok&&p.mat_inversor_bateria_ok));
             const matFalta = p.etapa<=3&&(!p.mat_paneles_ok||!p.mat_inversor_ok||(p.tiene_bateria&&(!p.mat_bateria_ok||!p.mat_inversor_bateria_ok)));
             const sinPaco = p.etapa<=3&&!p.paco_confirmado;
+            if (etapa.id===0) return `<div class="tarjeta" onclick="verDetalle(${p.id})">
+              <div class="tarjeta-nombre">${esc(nombre)}</div>
+              <div class="tarjeta-tipo">${tipoLabel(p.tipo)}${facturaTxt(p)?' · '+facturaTxt(p):''}</div>
+              <div class="tarjeta-monto">${fmt(p.monto)}</div>
+              <div class="tarjeta-pendiente">Vendedor: ${esc(p.vendedor||'—')}</div>
+              <div class="tarjeta-estado aviso">Por aprobar</div>
+            </div>`;
             return `<div class="tarjeta" onclick="verDetalle(${p.id})">
               <div class="tarjeta-nombre">${esc(nombre)}</div>
               <div class="tarjeta-tipo">${tipoLabel(p.tipo)}${p.tiene_bateria?' · Batería':''}${facturaTxt(p)?' · '+facturaTxt(p):''}</div>
@@ -1016,15 +1027,36 @@ function renderReporte() {
 
 // ── DETALLE CONTEXTUAL ──
 async function verDetalle(id) {
-  const p = proyectos.find(x=>x.id===id);
+  const p = getProyecto(id);
   if (!p) return;
   const nombre = p.clientes?.nombre||'Sin nombre';
   const pendiente = (p.monto||0)-(p.cobrado||0);
   document.getElementById('modal-nombre').textContent = nombre;
   let bodyHtml = '';
 
+  // POR APROBAR
+  const porAprobarEste = p.estado_aprobacion === 'pendiente';
+  if (porAprobarEste) {
+    bodyHtml += `
+      <div class="alerta-panel"><div class="alerta-panel-texto">Este proyecto espera aprobación. Se revisa en la junta de proyectos y, al aprobarlo, pasa a Venta Cerrada.</div></div>
+      <div class="modal-section">
+        <div class="modal-section-titulo">Resumen de la venta</div>
+        <div class="modal-grid">
+          <div class="modal-campo"><div class="modal-campo-label">Vendedor</div><div class="modal-campo-valor">${esc(p.vendedor||'—')}</div></div>
+          <div class="modal-campo"><div class="modal-campo-label">Tipo</div><div class="modal-campo-valor">${tipoLabel(p.tipo)}</div></div>
+          <div class="modal-campo"><div class="modal-campo-label">Sistema</div><div class="modal-campo-valor">${p.paneles||'—'} paneles · ${esc(p.inversor||'—')}</div></div>
+          <div class="modal-campo"><div class="modal-campo-label">Factura</div><div class="modal-campo-valor">${facturaTxt(p)||'Sin definir'}</div></div>
+          <div class="modal-campo"><div class="modal-campo-label">Monto total</div><div class="modal-campo-valor">${fmt(p.monto)}</div></div>
+          <div class="modal-campo"><div class="modal-campo-label">Anticipo</div><div class="modal-campo-valor">${fmt(p.cobrado)}</div></div>
+          <div class="modal-campo"><div class="modal-campo-label">Levantamiento técnico</div><div class="modal-campo-valor">${p.levantamiento_tecnico===true?'Hecho':p.levantamiento_tecnico===false?'Pendiente':'Sin definir'}</div></div>
+          <div class="modal-campo"><div class="modal-campo-label">Trámite CFE</div><div class="modal-campo-valor">${!p.cfe||p.cfe==='no'?'No aplica':'Pendiente'}</div></div>
+        </div>
+        ${p.notas?`<div class="nota-campo" style="margin-top:12px">${esc(p.notas)}</div>`:''}
+      </div>`;
+  }
+
   // ETAPA 1-2: VENTA / PREPARACIÓN
-  if (p.etapa<=2) {
+  if (!porAprobarEste && p.etapa<=2) {
     const checklistOk = p.mat_paneles_ok&&p.mat_inversor_ok&&p.paco_confirmado&&(!p.tiene_bateria||(p.mat_bateria_ok&&p.mat_inversor_bateria_ok));
     const alertas = [];
     if (!p.mat_paneles_ok||!p.mat_inversor_ok) alertas.push('Materiales incompletos');
@@ -1081,7 +1113,7 @@ async function verDetalle(id) {
   }
 
   // ETAPA 3: INSTALACIÓN
-  if (p.etapa===3) {
+  if (!porAprobarEste && p.etapa===3) {
     if (pendiente>0) bodyHtml += `<div class="info-panel"><div class="info-panel-titulo">Cobro en instalación</div><div class="info-panel-texto">Saldo pendiente: <strong>${fmt(pendiente)}</strong></div></div>`;
     bodyHtml += `
       <div class="modal-section">
@@ -1110,7 +1142,7 @@ async function verDetalle(id) {
   }
 
   // ETAPA 4-5: POST-INSTALACIÓN
-  if (p.etapa>=4) {
+  if (!porAprobarEste && p.etapa>=4) {
     if (pendiente>0) bodyHtml += `<div class="alerta-panel"><div class="alerta-panel-texto">Saldo crítico: ${fmt(pendiente)} — instalación terminada, pendiente de cobro</div></div>`;
     else bodyHtml += `<div style="background:var(--verde-claro);border:1px solid var(--verde);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px"><div style="font-size:13px;font-weight:600;color:var(--verde)">Cobro completo</div></div>`;
     bodyHtml += `
@@ -1127,6 +1159,15 @@ async function verDetalle(id) {
   }
 
   document.getElementById('modal-body').innerHTML = bodyHtml;
+  if (porAprobarEste) {
+    document.getElementById('modal-footer').innerHTML = `
+    <button class="btn btn-danger" onclick="eliminarProyecto(${id})">Rechazar y eliminar</button>
+    <div style="flex:1"></div>
+    <button class="btn btn-secondary" onclick="abrirEdicion(${id})">Editar</button>
+    <button class="btn btn-primary" onclick="aprobarProyecto(${id})">Aprobar proyecto</button>`;
+    document.getElementById('modal-detalle').classList.add('open');
+    return;
+  }
   document.getElementById('modal-footer').innerHTML = `
     <button class="btn btn-danger" onclick="eliminarProyecto(${id})">Eliminar</button>
     <div style="flex:1"></div>
@@ -1137,6 +1178,15 @@ async function verDetalle(id) {
         ?`<button class="btn btn-primary" onclick="archivarProyecto(${id})">Archivar proyecto</button>`
         :`<span style="color:var(--suave);font-weight:500;font-size:13px">Cobro pendiente para archivar</span>`}`;
   document.getElementById('modal-detalle').classList.add('open');
+}
+
+async function aprobarProyecto(id) {
+  if (!confirm('¿Aprobar este proyecto? Pasa a Venta Cerrada.')) return;
+  const { error } = await db.from('proyectos').update({ estado_aprobacion: 'aprobado', etapa: 1 }).eq('id', id);
+  if (error) { showToast('Error al aprobar','error'); return; }
+  showToast('Proyecto aprobado ✓','success');
+  cerrarModal('modal-detalle');
+  await cargarProyectos();
 }
 
 async function toggleCheck(id, campo, valor) {
@@ -1231,7 +1281,7 @@ async function desarchivarProyecto(id) {
   renderArchivo();
 }
 function abrirEdicion(id) {
-  const p = proyectos.find(x=>x.id===id);
+  const p = getProyecto(id);
   if (!p) return;
   const c = p.clientes || {};
   const sel = (v, o) => v === o ? 'selected' : '';
@@ -1341,7 +1391,7 @@ function toggleBateriaFields() {
 }
 
 async function guardarEdicion(id) {
-  const p = proyectos.find(x=>x.id===id);
+  const p = getProyecto(id);
   const nombre = document.getElementById('ed-nombre').value.trim();
   if (!nombre) { showToast('El nombre no puede quedar vacío','error'); return; }
   const tieneBateria = document.getElementById('ed-bateria').value === 'true';
@@ -1430,6 +1480,7 @@ async function agregarProyecto() {
   const nuevo = {
     cliente_id: cliente.id,
     tipo: document.getElementById('np-tipo').value,
+    estado_aprobacion: 'pendiente',
     etapa: 1,
     monto: parseFloat(document.getElementById('np-monto').value)||0,
     cobrado: parseFloat(document.getElementById('np-anticipo').value)||0,
@@ -1456,7 +1507,7 @@ async function agregarProyecto() {
   }
   if (errP) { showToast('Error al crear proyecto: ' + (errP.message||''),'error'); return; }
   if (faltanColumnas) alert('El proyecto se creó, pero NO se guardó si requiere factura ni el levantamiento técnico: falta correr el SQL de columnas nuevas en Supabase (archivo sql/2026-12-09-nuevo-proyecto.sql).');
-  showToast('Proyecto creado ✓','success');
+  showToast('Proyecto creado: queda en Aprobación de proyecto','success');
   ['np-nombre','np-telefono','np-paneles','np-monto','np-anticipo','np-notas','np-inversor-otro'].forEach(i=>{const e=document.getElementById(i); if(e) e.value='';});
   document.getElementById('np-factura').value=''; document.getElementById('np-inversor').value=''; toggleInversorOtro();
   cerrarModal('modal-nuevo');

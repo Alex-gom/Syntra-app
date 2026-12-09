@@ -247,6 +247,27 @@ td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
 .empty-col{padding:20px 0;text-align:left;font-size:13px}
 .tabla-archivo{background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.04);overflow:hidden}
 @media(max-width:640px){.contenido{padding:0 16px 48px}.header{padding:0 16px}.header-date{display:none}}
+
+/* ── VENTANAS (estilo Apple) ── */
+.modal-overlay{align-items:center;padding:16px;background:rgba(0,0,0,.32)}
+.modal{border-radius:28px;max-width:600px;box-shadow:0 24px 80px rgba(0,0,0,.22)}
+.modal-header{padding:24px 28px 16px;border-bottom:0}
+.modal-titulo{font-size:24px;font-weight:600;letter-spacing:-.02em}
+.modal-close{width:32px;height:32px;background:#e8e8ed;font-size:13px}
+.modal-body{padding:8px 28px 24px}
+.modal-footer{padding:16px 28px 24px;border-top:0;justify-content:flex-end}
+.modal-footer .btn{border-radius:980px;min-height:44px;padding:0 24px;font-size:15px}
+.modal-footer .btn-secondary{background:#e8e8ed;border:0}
+.form-grid{gap:16px}
+.form-campo label{font-size:13px;font-weight:500;color:var(--suave);letter-spacing:0}
+.form-campo input,.form-campo select,.form-campo textarea{min-height:44px;border:1px solid transparent;border-radius:12px;background:#f5f5f7;font-size:15px}
+.form-campo input:focus,.form-campo select:focus,.form-campo textarea:focus{border-color:var(--verde);box-shadow:0 0 0 3px rgba(29,111,66,.15)}
+.form-campo.error select,.form-campo.error input{border-color:var(--rojo);background:#fdf1f0}
+.form-campo.error label{color:var(--rojo)}
+.nota-campo{font-size:13px;line-height:1.45;color:var(--suave);margin-top:6px}
+.nota-campo a{display:inline-block;margin-top:4px;color:var(--verde);text-decoration:none;font-weight:500}
+.form-seccion{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:8px 0 12px;padding-top:16px;border-top:1px solid #e5e5ea}
+@media(max-width:560px){.form-grid{grid-template-columns:1fr}.modal-body,.modal-header,.modal-footer{padding-left:20px;padding-right:20px}}
 </style>
 </head>
 <body>
@@ -406,44 +427,67 @@ td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
 <div class="modal-overlay" id="modal-nuevo">
   <div class="modal">
     <div class="modal-header">
-      <div class="modal-titulo">Alta rápida</div>
-      <button class="modal-close" onclick="cerrarModal('modal-nuevo')">✕</button>
+      <div class="modal-titulo">Nuevo proyecto</div>
+      <button class="modal-close" aria-label="Cerrar" onclick="cerrarModal('modal-nuevo')">✕</button>
     </div>
     <div class="modal-body">
       <div class="form-grid">
-        <div class="form-campo full"><label>Nombre del cliente *</label><input type="text" id="np-nombre" placeholder="Ej. Juan García"></div>
+        <div class="form-campo full"><label>Nombre del cliente *</label><input type="text" id="np-nombre" placeholder="Ej. Juan García" oninput="actualizarLinkCalendario()"></div>
         <div class="form-campo"><label>Teléfono</label><input type="text" id="np-telefono" placeholder="442 123 4567"></div>
-        <div class="form-campo"><label>Tipo</label>
-          <select id="np-tipo">
-            <option value="baja-tension">Baja Tensión</option>
-            <option value="media-tension">Media Tensión</option>
-          </select>
-        </div>
         <div class="form-campo"><label>Vendedor</label>
           <select id="np-vendedor">
             <option value="Sergio">Sergio</option>
             <option value="Alejandro">Alejandro</option>
+            <option value="Luis">Luis</option>
+          </select>
+        </div>
+        <div class="form-campo"><label>Tipo</label>
+          <select id="np-tipo">
+            <option value="baja-tension">Baja Tensión</option>
+            <option value="media-tension">Media Tensión</option>
+            <option value="pdbt">PDBT</option>
           </select>
         </div>
         <div class="form-campo"><label>Paneles</label><input type="number" id="np-paneles" placeholder="0"></div>
-        <div class="form-campo"><label>Inversor Growatt</label>
-          <select id="np-inversor">
+        <div class="form-campo"><label>Inversor</label>
+          <select id="np-inversor" onchange="toggleInversorOtro()">
             <option value="">Ninguno</option>
             <option value="Growatt 3.3k">Growatt 3.3k</option>
             <option value="Growatt 5k">Growatt 5k</option>
             <option value="Growatt 6k">Growatt 6k</option>
+            <option value="__otro">Otro</option>
           </select>
         </div>
+        <div class="form-campo" id="np-inversor-otro-wrap" style="display:none"><label>¿Cuál inversor?</label><input type="text" id="np-inversor-otro" placeholder="Marca y modelo"></div>
         <div class="form-campo"><label>Monto total ($)</label><input type="number" id="np-monto" placeholder="0"></div>
         <div class="form-campo"><label>Anticipo recibido ($)</label><input type="number" id="np-anticipo" placeholder="0"></div>
-        <div class="form-campo"><label>Fecha instalación</label><input type="date" id="np-fecha"></div>
+        <div class="form-campo" id="np-factura-campo"><label>¿El cliente requiere factura? *</label>
+          <select id="np-factura" onchange="this.parentNode.classList.remove('error')">
+            <option value="">Seleccionar…</option>
+            <option value="si">Sí</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+        <div class="form-campo"><label>Levantamiento técnico</label>
+          <select id="np-levantamiento">
+            <option value="no">Aún no se hace</option>
+            <option value="si">Ya se hizo</option>
+          </select>
+        </div>
+        <div class="form-campo full"><label>Fecha de instalación</label>
+          <input type="date" id="np-fecha" oninput="actualizarLinkCalendario()">
+          <div class="nota-campo">
+            Fecha tentativa. La fecha oficial se agenda en Google Calendar como <b>🔧 Instalación · Cliente · Colonia</b>, en «SYNTRA · Operaciones» o en el calendario del maquilador, y aparece sola en la Agenda del hub.
+            <a id="np-cal-link" href="#" target="_blank" rel="noopener" style="display:none">Agendar en Google Calendar ›</a>
+          </div>
+        </div>
         <div class="form-campo"><label>Trámite CFE</label>
           <select id="np-cfe">
             <option value="no">No aplica</option>
             <option value="pendiente">Pendiente</option>
           </select>
         </div>
-        <div class="form-campo full"><label>Servicios extras</label>
+        <div class="form-campo"><label>Servicios extras</label>
           <select id="np-extras">
             <option value="">Ninguno</option>
             <option value="Aumento de carga">Aumento de carga</option>
@@ -452,8 +496,8 @@ td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
           </select>
         </div>
         <div class="form-campo full"><label>Notas</label><textarea id="np-notas"></textarea></div>
-        <div style="grid-column:1/-1;border-top:1px solid var(--borde);padding-top:14px">
-          <div style="font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--suave);margin-bottom:12px">🔋 Sistema de batería</div>
+        <div style="grid-column:1/-1;padding-top:8px">
+          <div class="form-seccion">Sistema de batería</div>
           <div class="form-campo full"><label>¿Incluye batería?</label>
             <select id="np-bateria" onchange="toggleNpBateria()">
               <option value="false">No incluye batería</option>
@@ -594,11 +638,12 @@ function renderKanban() {
             const sinPaco = p.etapa<=3&&!p.paco_confirmado;
             return `<div class="tarjeta" onclick="verDetalle(${p.id})">
               <div class="tarjeta-nombre">${esc(nombre)}</div>
-              <div class="tarjeta-tipo">${p.tipo==='media-tension'?'Media tensión':'Baja tensión'}${p.tiene_bateria?' · Batería':''}</div>
+              <div class="tarjeta-tipo">${tipoLabel(p.tipo)}${p.tiene_bateria?' · Batería':''}</div>
               <div class="tarjeta-monto">${fmt(p.monto)}</div>
               <div class="tarjeta-pendiente">${pendiente>0?'Por cobrar '+fmt(pendiente):'Cobro completo'}</div>
               ${matFalta?'<div class="tarjeta-estado aviso">Materiales pendientes</div>':''}
               ${sinPaco?'<div class="tarjeta-estado aviso">Confirmar maquilador</div>':''}
+              ${p.etapa<=2&&p.levantamiento_tecnico===false?'<div class="tarjeta-estado aviso">Falta levantamiento técnico</div>':''}
               ${p.etapa===2&&checklistOk?'<div class="tarjeta-estado listo">Listo para instalar</div>':''}
             </div>`;
           }).join('')}
@@ -971,12 +1016,17 @@ async function verDetalle(id) {
     if (p.tiene_bateria&&(!p.mat_bateria_ok||!p.mat_inversor_bateria_ok)) alertas.push('Materiales de batería pendientes');
     if (!p.paco_confirmado) alertas.push('Paco Márquez por confirmar');
     if (!p.fecha_instalacion) alertas.push('Sin fecha de instalación');
+    if (p.levantamiento_tecnico===false) alertas.push('Falta levantamiento técnico');
     if (alertas.length>0) bodyHtml += `<div class="alerta-panel"><span style="font-size:18px">⚠</span><div class="alerta-panel-texto">${alertas.join(' · ')}</div></div>`;
     if (checklistOk) bodyHtml += `<div style="background:var(--verde-claro);border:1px solid var(--verde);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px"><span style="font-size:18px">✅</span><div style="font-size:13px;font-weight:600;color:var(--verde)">Checklist completo — listo para avanzar a Instalación</div></div>`;
     bodyHtml += `
       <div class="modal-section">
         <div class="modal-section-titulo">Preparación — Checklist</div>
         <div class="checklist">
+          <div class="check-item ${p.levantamiento_tecnico?'ok':''}" onclick="toggleCheck(${id},'levantamiento_tecnico',${!p.levantamiento_tecnico})">
+            <div class="check-box">${p.levantamiento_tecnico?'✓':''}</div>
+            <div><div class="check-label">Levantamiento técnico hecho</div><div class="check-sub">${p.requiere_factura===true?'Requiere factura':p.requiere_factura===false?'Sin factura':'Factura sin definir'}</div></div>
+          </div>
           <div class="check-item ${p.mat_paneles_ok?'ok':''}" onclick="toggleCheck(${id},'mat_paneles_ok',${!p.mat_paneles_ok})">
             <div class="check-box">${p.mat_paneles_ok?'✓':''}</div>
             <div><div class="check-label">Paneles comprados</div><div class="check-sub">JA Solar 645W · ${p.paneles||'—'} módulos</div></div>
@@ -1308,11 +1358,35 @@ async function eliminarProyecto(id) {
 }
 
 // ── NUEVO PROYECTO ──
+function tipoLabel(t) { return ({'media-tension':'Media tensión','pdbt':'PDBT'})[t] || 'Baja tensión'; }
+function toggleInversorOtro() {
+  const otro = document.getElementById('np-inversor').value === '__otro';
+  document.getElementById('np-inversor-otro-wrap').style.display = otro ? 'flex' : 'none';
+}
+function actualizarLinkCalendario() {
+  const a = document.getElementById('np-cal-link'); if (!a) return;
+  const fecha = document.getElementById('np-fecha').value;
+  const nombre = document.getElementById('np-nombre').value.trim();
+  if (!fecha) { a.style.display = 'none'; return; }
+  const d = fecha.replace(/-/g,'');
+  const fin = new Date(fecha + 'T12:00:00'); fin.setDate(fin.getDate()+1);
+  const f2 = fin.getFullYear() + String(fin.getMonth()+1).padStart(2,'0') + String(fin.getDate()).padStart(2,'0');
+  a.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('🔧 Instalación · ' + (nombre || 'Cliente')) + '&dates=' + d + '/' + f2;
+  a.style.display = 'inline-block';
+}
 function abrirNuevoProyecto() { document.getElementById('modal-nuevo').classList.add('open'); }
 
 async function agregarProyecto() {
   const nombre = document.getElementById('np-nombre').value.trim();
   if (!nombre) { showToast('Ingresa el nombre del cliente','error'); return; }
+  const factura = document.getElementById('np-factura').value;
+  if (!factura) {
+    document.getElementById('np-factura-campo').classList.add('error');
+    document.getElementById('np-factura').focus();
+    showToast('Pregunta al cliente si requiere factura','error'); return;
+  }
+  const invSel = document.getElementById('np-inversor').value;
+  const inversorFinal = invSel === '__otro' ? ('Otro' + (document.getElementById('np-inversor-otro').value.trim() ? ': ' + document.getElementById('np-inversor-otro').value.trim() : '')) : invSel;
   const { data: cliente, error: errC } = await db.from('clientes').insert({
     nombre,
     telefono: document.getElementById('np-telefono').value,
@@ -1321,15 +1395,17 @@ async function agregarProyecto() {
   }).select().single();
   if (errC) { showToast('Error al crear cliente','error'); return; }
   const tieneBateriaNp = document.getElementById('np-bateria').value === 'true';
-  const { error: errP } = await db.from('proyectos').insert({
+  const nuevo = {
     cliente_id: cliente.id,
     tipo: document.getElementById('np-tipo').value,
     etapa: 1,
     monto: parseFloat(document.getElementById('np-monto').value)||0,
     cobrado: parseFloat(document.getElementById('np-anticipo').value)||0,
     paneles: parseInt(document.getElementById('np-paneles').value)||0,
-    inversor: document.getElementById('np-inversor').value,
+    inversor: inversorFinal,
     vendedor: document.getElementById('np-vendedor').value,
+    requiere_factura: factura === 'si',
+    levantamiento_tecnico: document.getElementById('np-levantamiento').value === 'si',
     fecha_instalacion: document.getElementById('np-fecha').value||null,
     cfe: document.getElementById('np-cfe').value,
     extras: document.getElementById('np-extras').value,
@@ -1338,9 +1414,20 @@ async function agregarProyecto() {
     bateria_modelo: tieneBateriaNp ? document.getElementById('np-bateria-modelo').value : null,
     bateria_qty: tieneBateriaNp ? parseInt(document.getElementById('np-bateria-qty').value)||1 : null,
     inversor_bateria: tieneBateriaNp ? document.getElementById('np-inversor-bateria').value : null,
-  });
-  if (errP) { showToast('Error al crear proyecto','error'); return; }
+  };
+  let { error: errP } = await db.from('proyectos').insert(nuevo);
+  let faltanColumnas = false;
+  if (errP && /requiere_factura|levantamiento_tecnico|schema cache/i.test(errP.message||'')) {
+    // Las columnas nuevas aún no existen en Supabase: guardar sin ellas y avisar
+    delete nuevo.requiere_factura; delete nuevo.levantamiento_tecnico;
+    ({ error: errP } = await db.from('proyectos').insert(nuevo));
+    faltanColumnas = !errP;
+  }
+  if (errP) { showToast('Error al crear proyecto: ' + (errP.message||''),'error'); return; }
+  if (faltanColumnas) alert('El proyecto se creó, pero NO se guardó si requiere factura ni el levantamiento técnico: falta correr el SQL de columnas nuevas en Supabase (archivo sql/2026-12-09-nuevo-proyecto.sql).');
   showToast('Proyecto creado ✓','success');
+  ['np-nombre','np-telefono','np-paneles','np-monto','np-anticipo','np-fecha','np-notas','np-inversor-otro'].forEach(i=>{const e=document.getElementById(i); if(e) e.value='';});
+  document.getElementById('np-factura').value=''; document.getElementById('np-inversor').value=''; toggleInversorOtro(); actualizarLinkCalendario();
   cerrarModal('modal-nuevo');
   await cargarProyectos();
 }

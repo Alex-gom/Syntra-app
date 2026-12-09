@@ -3,768 +3,237 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SYNTRA — Portal</title>
+<title>SYNTRA</title>
 <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-
-:root {
-  --bg: #f2f2f7;
-  --blanco: #ffffff;
-  --texto: #1c1c1e;
-  --suave: #8e8e93;
-  --borde: #e5e5ea;
-  --verde: #1d6f42;
-  --verde-vivo: #30d158;
-  --verde-claro: #e8f5ee;
-  --rojo: #c0392b;
-  --rojo-claro: #fdecea;
-  --azul: #0071e3;
-  --azul-claro: #e8f1fb;
-  --amarillo: #f59e0b;
-  --naranja: #c2410c;
+:root{
+  --fondo:#f5f5f7; --blanco:#fff; --tinta:#1d1d1f; --gris:#6e6e73; --linea:#e5e5ea;
+  --verde:#1d6f42; --rojo:#b3261e;
+  --sombra:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05);
 }
-
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  background: var(--bg);
-  color: var(--texto);
-  min-height: 100vh;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* NAV */
-nav {
-  background: rgba(242,242,247,0.82);
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
-  border-bottom: 1px solid rgba(0,0,0,0.08);
-  padding: 0 32px;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.nav-logo {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 5px;
-  color: var(--texto);
-}
-
-.nav-right {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.nav-pill {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--blanco);
-  border: 1px solid var(--borde);
-  border-radius: 20px;
-  padding: 5px 12px;
-  font-size: 12px;
-  color: var(--suave);
-}
-
-.dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #ccc;
-  flex-shrink: 0;
-}
-.dot.ok { background: var(--verde-vivo); }
-
-.nav-fecha {
-  font-size: 12px;
-  color: var(--suave);
-}
-
-/* WRAP */
-.wrap {
-  max-width: 1020px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-
-/* HERO */
-.hero {
-  padding: 72px 0 56px;
-}
-
-.hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
-  color: var(--suave);
-  margin-bottom: 20px;
-}
-
-.hero-eyebrow::before {
-  content: '';
-  display: block;
-  width: 18px;
-  height: 1px;
-  background: var(--suave);
-}
-
-.hero-titulo {
-  font-size: 52px;
-  font-weight: 300;
-  letter-spacing: -2px;
-  line-height: 1.06;
-  color: var(--texto);
-}
-
-.hero-titulo strong {
-  font-weight: 700;
-  background: linear-gradient(135deg, #1d6f42 0%, #0071e3 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.hero-sub {
-  font-size: 16px;
-  font-weight: 400;
-  color: var(--suave);
-  margin-top: 14px;
-  max-width: 420px;
-  line-height: 1.5;
-}
-
-/* STATS */
-.stats-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin: 40px 0 56px;
-}
-
-.stat-card {
-  background: var(--blanco);
-  border-radius: 20px;
-  border: 1px solid var(--borde);
-  padding: 24px 22px;
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.07);
-}
-
-.stat-icon {
-  font-size: 20px;
-  margin-bottom: 16px;
-  display: block;
-  opacity: 0.7;
-}
-
-.stat-label {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--suave);
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  margin-bottom: 8px;
-}
-
-.stat-valor {
-  font-size: 30px;
-  font-weight: 300;
-  letter-spacing: -1px;
-  color: var(--texto);
-  line-height: 1;
-}
-
-.stat-valor.verde { color: var(--verde); }
-.stat-valor.rojo { color: var(--rojo); }
-
-.stat-sub {
-  font-size: 11px;
-  color: var(--suave);
-  margin-top: 6px;
-}
-
-/* SECCIÓN LABEL */
-.sec-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--suave);
-  margin-bottom: 16px;
-}
-
-/* MÓDULOS PRINCIPALES */
-.grid-principal {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-.modulo {
-  background: var(--blanco);
-  border-radius: 22px;
-  border: 1px solid var(--borde);
-  padding: 28px;
-  text-decoration: none;
-  color: inherit;
-  display: flex;
-  flex-direction: column;
-  transition: all 0.22s ease;
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-  min-height: 200px;
-}
-
-.modulo::after {
-  content: '→';
-  position: absolute;
-  bottom: 24px;
-  right: 26px;
-  font-size: 18px;
-  color: var(--suave);
-  opacity: 0;
-  transform: translateX(-6px);
-  transition: all 0.22s ease;
-}
-
-.modulo:hover {
-  box-shadow: 0 12px 36px rgba(0,0,0,0.09);
-  transform: translateY(-3px);
-  border-color: #c8c8cc;
-}
-
-.modulo:hover::after {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-/* Acento de color en borde superior */
-.modulo.mod-proyectos { border-top: 3px solid var(--verde); }
-.modulo.mod-calendario { border-top: 3px solid var(--azul); }
-.modulo.mod-finanzas   { border-top: 3px solid var(--amarillo); }
-.modulo.mod-nuevo-proyecto { border-top: 3px solid var(--verde); border: 2px dashed var(--verde); border-top: 3px solid var(--verde); }
-.mod-nuevo-proyecto .mod-icono-wrap { background: var(--verde-claro); font-size: 28px; font-weight: 300; }
-
-.mod-icono-wrap {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  margin-bottom: 18px;
-  flex-shrink: 0;
-}
-
-.mod-proyectos .mod-icono-wrap { background: var(--verde-claro); }
-.mod-calendario .mod-icono-wrap { background: var(--azul-claro); }
-.mod-finanzas .mod-icono-wrap   { background: #fef3c7; }
-
-.mod-nombre {
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.3px;
-  margin-bottom: 8px;
-  line-height: 1.2;
-}
-
-.mod-desc {
-  font-size: 13px;
-  color: var(--suave);
-  line-height: 1.55;
-  flex: 1;
-}
-
-.mod-mini-stats {
-  display: flex;
-  gap: 12px;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--borde);
-}
-
-.mod-mini-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.mod-mini-label {
-  font-size: 10px;
-  color: var(--suave);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.mod-mini-val {
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.5px;
-  color: var(--texto);
-}
-
-/* APROBACIONES */
-.aprobaciones-section {
-  display: none;
-  margin-bottom: 40px;
-}
-
-.aprobacion-card {
-  background: var(--blanco);
-  border: 1px solid var(--borde);
-  border-left: 3px solid var(--rojo);
-  border-radius: 18px;
-  padding: 24px;
-  margin-bottom: 10px;
-}
-
-.aprobacion-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.aprobacion-nombre { font-size: 18px; font-weight: 600; margin-bottom: 3px; }
-.aprobacion-meta { font-size: 12px; color: var(--suave); }
-.aprobacion-monto { font-size: 24px; font-weight: 300; letter-spacing: -0.5px; color: var(--verde); }
-
-.aprobacion-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.aprobacion-item {
-  background: var(--bg);
-  border-radius: 12px;
-  padding: 12px;
-  text-align: center;
-}
-
-.aprobacion-item-label { font-size: 10px; color: var(--suave); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
-.aprobacion-item-valor { font-size: 18px; font-weight: 600; color: var(--texto); }
-.aprobacion-notas { background: var(--bg); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--suave); margin-bottom: 16px; line-height: 1.5; }
-
-.aprobacion-actions { display: flex; gap: 8px; }
-
-.btn-aprobar {
-  flex: 1; padding: 12px;
-  background: var(--verde); color: white;
-  border: none; border-radius: 12px;
-  font-size: 14px; font-weight: 500;
-  cursor: pointer; font-family: inherit;
-  transition: background 0.15s;
-}
-.btn-aprobar:hover { background: #155c2e; }
-
-.btn-rechazar {
-  padding: 12px 20px;
-  background: transparent; color: var(--rojo);
-  border: 1px solid var(--borde);
-  border-radius: 12px; font-size: 14px;
-  font-weight: 500; cursor: pointer;
-  font-family: inherit; transition: all 0.15s;
-}
-.btn-rechazar:hover { background: var(--rojo-claro); border-color: var(--rojo); }
-
-/* MÓDULOS SECUNDARIOS */
-.grid-secundario {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  margin-bottom: 56px;
-}
-
-.mod-secundario {
-  background: var(--blanco);
-  border-radius: 18px;
-  border: 1px solid var(--borde);
-  padding: 20px 22px;
-  text-decoration: none;
-  color: inherit;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  transition: all 0.2s;
-}
-
-.mod-secundario:hover {
-  box-shadow: 0 6px 20px rgba(0,0,0,0.07);
-  transform: translateY(-2px);
-  border-color: #c8c8cc;
-}
-
-.mod-sec-icono {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  flex-shrink: 0;
-}
-
-.mod-sec-body { flex: 1; min-width: 0; }
-
-.mod-sec-nombre {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.2px;
-  margin-bottom: 3px;
-}
-
-.mod-sec-desc {
-  font-size: 12px;
-  color: var(--suave);
-  line-height: 1.4;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mod-sec-badge {
-  font-size: 10px;
-  font-weight: 500;
-  padding: 3px 8px;
-  border-radius: 20px;
-  background: var(--bg);
-  color: var(--suave);
-  border: 1px solid var(--borde);
-  flex-shrink: 0;
-}
-
-.badge-dev { background: #fff8e1; color: #b45309; border-color: #fde68a; }
-
-/* FOOTER */
-footer {
-  border-top: 1px solid var(--borde);
-  padding: 28px 0 40px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.footer-left { font-size: 12px; color: var(--suave); }
-.footer-links { display: flex; gap: 18px; }
-.footer-link {
-  font-size: 12px; color: var(--suave);
-  text-decoration: none; transition: color 0.15s;
-}
-.footer-link:hover { color: var(--texto); }
-
-@media (max-width: 768px) {
-  .grid-principal { grid-template-columns: 1fr; }
-  .grid-secundario { grid-template-columns: 1fr; }
-  .stats-row { grid-template-columns: 1fr 1fr; }
-  .hero-titulo { font-size: 36px; }
-  nav { padding: 0 20px; }
-  .wrap { padding: 0 16px; }
-}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Inter',system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased}
+a{text-decoration:none;color:inherit}
+.wrap{max-width:880px;margin:0 auto;padding:40px 24px 72px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.marca{font-size:15px;font-weight:600;letter-spacing:.32em}
+.fecha{font-size:13px;color:var(--gris)}
+.hero{text-align:center;padding:88px 0 56px}
+.hero h1{margin:0;font-size:clamp(40px,7vw,64px);line-height:1.05;font-weight:600;letter-spacing:-.03em}
+.hero p{margin:16px 0 0;font-size:clamp(17px,2.4vw,21px);color:var(--gris);line-height:1.35}
+.hero p a{color:var(--verde);font-weight:500}
+.dock{display:flex;flex-wrap:wrap;gap:16px 12px;justify-content:center;margin-bottom:88px}
+.app{flex:1 1 130px;max-width:160px;display:flex;flex-direction:column;align-items:center;gap:14px;font-size:13px;transition:opacity .15s}
+.app:hover{opacity:.7}
+.app .ico{width:84px;height:84px;border-radius:22px;background:var(--blanco);box-shadow:var(--sombra);display:flex;align-items:center;justify-content:center}
+.app .ico.acento{background:var(--verde)}
+.app svg{width:34px;height:34px;fill:none;stroke:var(--tinta);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.app .ico.acento svg{stroke:#fff}
+.tarjeta{background:var(--blanco);border-radius:28px;padding:36px 40px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 12px 32px rgba(0,0,0,.05);margin-bottom:24px}
+.tarjeta-cab{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.tarjeta h2{margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em}
+.ver{font-size:15px;color:var(--verde)}
+.ev{display:flex;gap:20px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--linea);flex-wrap:wrap}
+.ev:last-child{border-bottom:0;padding-bottom:4px}
+.ev .cuando{flex:0 0 100px;font-size:15px;color:var(--gris)}
+.ev .que{flex:1 1 240px;min-width:0;font-size:19px;font-weight:500;letter-spacing:-.01em}
+.ev .cal{font-size:13px;color:var(--gris)}
+.vacio{padding:18px 0 4px;font-size:17px;color:var(--gris)}
+/* aprobaciones */
+#aprobaciones{display:none}
+.apr{padding:20px 0;border-bottom:1px solid var(--linea)}
+.apr:last-child{border-bottom:0}
+.apr-fila{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:baseline}
+.apr-nombre{font-size:19px;font-weight:500}
+.apr-meta{font-size:14px;color:var(--gris);margin-top:4px}
+.apr-monto{font-size:19px;font-weight:500}
+.apr-notas{font-size:14px;color:var(--gris);margin-top:10px}
+.acciones{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{font:inherit;font-size:15px;font-weight:500;border-radius:980px;padding:10px 20px;border:0;cursor:pointer;min-height:44px}
+.btn.ok{background:var(--verde);color:#fff}
+.btn.no{background:var(--fondo);color:var(--rojo)}
+.pie{margin-top:40px;display:flex;justify-content:center;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--gris)}
+.pie a:hover{color:var(--tinta)}
+.estado{display:inline-flex;align-items:center;gap:6px}
+.punto{width:7px;height:7px;border-radius:50%;background:#c7c7cc}
+.punto.ok{background:#34c759}
+@media(max-width:560px){.tarjeta{padding:28px 24px}.hero{padding:56px 0 40px}.dock{margin-bottom:56px}.app .ico{width:72px;height:72px}}
 </style>
 </head>
 <body>
-
-<nav>
-  <div class="nav-logo">SYNTRA</div>
-  <div class="nav-right">
-    <div class="nav-pill">
-      <div class="dot" id="status-dot"></div>
-      <span id="status-text">Conectando</span>
-    </div>
-    <div class="nav-fecha" id="fecha-display"></div>
-  </div>
-</nav>
-
 <div class="wrap">
 
-  <!-- HERO -->
-  <div class="hero">
-    <div class="hero-eyebrow">Panel de operaciones</div>
-    <div class="hero-titulo">Bienvenido al<br><strong>Portal SYNTRA.</strong></div>
-    <div class="hero-sub">Todo lo que necesitas para operar — proyectos, campo y finanzas en un solo lugar.</div>
+  <div class="top">
+    <span class="marca">SYNTRA</span>
+    <span class="fecha" id="fecha"></span>
   </div>
 
-  <!-- STATS -->
-  <div class="stats-row">
-    <div class="stat-card">
-      <span class="stat-icon">📋</span>
-      <div class="stat-label">Proyectos activos</div>
-      <div class="stat-valor" id="stat-proyectos">—</div>
-      <div class="stat-sub">en ejecución</div>
-    </div>
-    <div class="stat-card">
-      <span class="stat-icon">💰</span>
-      <div class="stat-label">Por cobrar</div>
-      <div class="stat-valor rojo" id="stat-cobrar">—</div>
-      <div class="stat-sub">proyectos activos</div>
-    </div>
-    <div class="stat-card">
-      <span class="stat-icon">📊</span>
-      <div class="stat-label">Balance del mes</div>
-      <div class="stat-valor" id="stat-balance">—</div>
-      <div class="stat-sub" id="stat-mes"></div>
-    </div>
-    <div class="stat-card">
-      <span class="stat-icon">🏦</span>
-      <div class="stat-label">Cartera de crédito</div>
-      <div class="stat-valor" id="stat-cartera">—</div>
-      <div class="stat-sub">clientes financiados</div>
-    </div>
-  </div>
+  <header class="hero">
+    <h1 id="saludo">Hola.</h1>
+    <p id="resumen">Cargando…</p>
+  </header>
 
-  <!-- APROBACIONES PENDIENTES -->
-  <div class="aprobaciones-section" id="aprobaciones-section">
-    <div class="sec-label" style="color:var(--rojo);margin-bottom:16px">⚠ Ventas pendientes de aprobación</div>
+  <nav class="dock" aria-label="Módulos">
+    <a class="app" href="index.html">
+      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/></svg></span>
+      <span>Proyectos</span></a>
+    <a class="app" href="index.html?nuevo=1">
+      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
+      <span>Nuevo</span></a>
+    <a class="app" href="admin-calendario.html">
+      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.2-.6-.6-2.2z"/></svg></span>
+      <span>Operaciones</span></a>
+    <a class="app" href="syntra-finanzas.html">
+      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-8M22 19H2"/></svg></span>
+      <span>Finanzas</span></a>
+    <a class="app" href="contador.html">
+      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+      <span>Contador</span></a>
+    <a class="app" href="agenda.html">
+      <span class="ico acento"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+      <span>Agenda</span></a>
+    <!-- OCULTOS (se restauran copiando una línea de estas como las de arriba):
+         paco-calendario.html (Calendario de Campo), trabajador.html (Vista Trabajador), syntra-cotizador.html (Cotizador Solar) -->
+  </nav>
+
+  <section class="tarjeta" id="aprobaciones" aria-labelledby="t-apr">
+    <div class="tarjeta-cab"><h2 id="t-apr">Ventas por aprobar</h2></div>
     <div id="aprobaciones-lista"></div>
-  </div>
+  </section>
 
-  <!-- MÓDULOS PRINCIPALES -->
-  <div class="sec-label">Módulos principales</div>
-  <div class="grid-principal">
-
-    <!-- TABLERO -->
-    <a class="modulo mod-proyectos" href="https://project-hcjec.vercel.app/index.html" target="_blank">
-      <div class="mod-icono-wrap">☀︎</div>
-      <div class="mod-nombre">Tablero de Proyectos</div>
-      <div class="mod-desc">Pipeline completo de instalaciones. Checklist de materiales, etapas y seguimiento del equipo.</div>
-      <div class="mod-mini-stats">
-        <div class="mod-mini-stat">
-          <span class="mod-mini-label">Activos</span>
-          <span class="mod-mini-val" id="proy-activos">—</span>
-        </div>
-        <div class="mod-mini-stat">
-          <span class="mod-mini-label">En instalación</span>
-          <span class="mod-mini-val" id="proy-instalados">—</span>
-        </div>
-        <div class="mod-mini-stat">
-          <span class="mod-mini-label">Cerrados</span>
-          <span class="mod-mini-val" id="proy-cerrados">—</span>
-        </div>
-      </div>
-    </a>
-
-    <!-- ACCESO RÁPIDO NUEVO PROYECTO -->
-    <div class="modulo mod-nuevo-proyecto" onclick="window.open('https://project-hcjec.vercel.app/index.html?nuevo=1','_blank')" style="cursor:pointer">
-      <div class="mod-icono-wrap">＋</div>
-      <div class="mod-nombre">Nuevo Proyecto</div>
-      <div class="mod-desc">Alta rápida de un nuevo cliente y proyecto. Captura datos del cierre de venta directamente.</div>
+  <section class="tarjeta" aria-labelledby="t-agenda">
+    <div class="tarjeta-cab">
+      <h2 id="t-agenda">Próximamente</h2>
+      <a class="ver" href="agenda.html">Ver todo ›</a>
     </div>
+    <div id="agenda-lista"><div class="vacio">Cargando agenda…</div></div>
+  </section>
 
-    <!-- ADMIN CALENDARIO -->
-    <a class="modulo mod-calendario" href="https://project-hcjec.vercel.app/admin-calendario.html" target="_blank">
-      <div class="mod-icono-wrap">📅</div>
-      <div class="mod-nombre">Operaciones & Ventas</div>
-      <div class="mod-desc">Calendario unificado: trabajos de campo y citas de venta. Gestión del equipo técnico.</div>
-    </a>
-
-    <!-- FINANZAS -->
-    <a class="modulo mod-finanzas" href="https://project-hcjec.vercel.app/syntra-finanzas.html" target="_blank">
-      <div class="mod-icono-wrap">◈</div>
-      <div class="mod-nombre">Finanzas</div>
-      <div class="mod-desc">Dashboard mensual, resumen por categoría y vista anual. Registra movimientos y pagos a proyectos.</div>
-    </a>
-
-  </div>
-
-  <!-- MÓDULOS SECUNDARIOS -->
-  <div class="sec-label" style="margin-top:32px">Herramientas</div>
-  <div class="grid-secundario">
-
-    <a class="mod-secundario" href="https://project-hcjec.vercel.app/contador.html" target="_blank">
-      <div class="mod-sec-icono">◻</div>
-      <div class="mod-sec-body">
-        <div class="mod-sec-nombre">Portal Contador</div>
-        <div class="mod-sec-desc">Cartera de crédito, pagos y UUIDs de facturas</div>
-      </div>
-    </a>
-
-    <a class="mod-secundario" href="https://project-hcjec.vercel.app/agenda.html" target="_blank">
-      <div class="mod-sec-icono">🗓</div>
-      <div class="mod-sec-body">
-        <div class="mod-sec-nombre">Agenda</div>
-        <div class="mod-sec-desc">Visitas, instalaciones y juntas desde Google Calendar</div>
-      </div>
-      <span class="mod-sec-badge">Beta</span>
-    </a>
-
-    <!-- OCULTO (se restaura quitando este comentario): Calendario de Campo
-    <a class="mod-secundario" href="https://project-hcjec.vercel.app/paco-calendario.html" target="_blank">
-      <div class="mod-sec-icono">🔧</div>
-      <div class="mod-sec-body">
-        <div class="mod-sec-nombre">Calendario de Campo</div>
-        <div class="mod-sec-desc">Vista de Paco — agenda de instalaciones</div>
-      </div>
-      <span class="mod-sec-badge">Beta</span>
-    </a>
-    -->
-
-    <!-- OCULTO (se restaura quitando este comentario): Vista Trabajador
-    <a class="mod-secundario" href="https://project-hcjec.vercel.app/trabajador.html" target="_blank">
-      <div class="mod-sec-icono">👷</div>
-      <div class="mod-sec-body">
-        <div class="mod-sec-nombre">Vista Trabajador</div>
-        <div class="mod-sec-desc">Técnicos ven y actualizan sus trabajos</div>
-      </div>
-      <span class="mod-sec-badge">Beta</span>
-    </a>
-    -->
-
-    <!-- OCULTO (se restaura quitando este comentario): Cotizador Solar
-    <a class="mod-secundario" href="https://project-hcjec.vercel.app/syntra-cotizador.html" target="_blank">
-      <div class="mod-sec-icono">⚡</div>
-      <div class="mod-sec-body">
-        <div class="mod-sec-nombre">Cotizador Solar</div>
-        <div class="mod-sec-desc">Calcula el sistema por consumo histórico</div>
-      </div>
-      <span class="mod-sec-badge badge-dev">En desarrollo</span>
-    </a>
-    -->
-
-  </div>
-
-  <!-- FOOTER -->
-  <footer>
-    <div class="footer-left">Syntra Energía Solar · Querétaro, MX</div>
-    <div class="footer-links">
-      <a href="https://github.com/Alex-gom/Syntra-app" target="_blank" class="footer-link">GitHub</a>
-      <a href="https://ypmkuroqjhgidqpjhvtj.supabase.co" target="_blank" class="footer-link">Supabase</a>
-    </div>
+  <footer class="pie">
+    <span class="estado"><span class="punto" id="punto"></span><span id="estado">Conectando…</span></span>
+    <a href="https://github.com/Alex-gom/Syntra-app" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://ypmkuroqjhgidqpjhvtj.supabase.co" target="_blank" rel="noopener">Supabase</a>
   </footer>
-
 </div>
 
 <script>
 const SUPABASE_URL = 'https://ypmkuroqjhgidqpjhvtj.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwbWt1cm9xamhnaWRxcGpodnRqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5OTk2MTcsImV4cCI6MjA5NTU3NTYxN30.4yhzqtKRlWJNMbxUyXnTonIicdh8Ose1geHI7wBQlws';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const TZ = 'America/Mexico_City';
 
-const fmt = n => '$' + Number(n||0).toLocaleString('es-MX', {minimumFractionDigits:0, maximumFractionDigits:0});
-const now = new Date();
+const fmt = n => '$' + Number(n||0).toLocaleString('es-MX',{maximumFractionDigits:0});
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
 
-document.getElementById('fecha-display').textContent = now.toLocaleDateString('es-MX', {
-  day: 'numeric', month: 'long', year: 'numeric'
-});
+function partes(d){
+  const o = {};
+  new Intl.DateTimeFormat('en-US',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+    .formatToParts(d).forEach(p => o[p.type] = p.value);
+  return o;
+}
+const hoyISO = () => { const p = partes(new Date()); return `${p.year}-${p.month}-${p.day}`; };
 
-async function cargarStats() {
-  try {
-    const { data: proyectos } = await db.from('proyectos')
-      .select('etapa, monto, cobrado, estado_aprobacion, clientes(nombre), vendedor, paneles, inversor, fecha_instalacion, notas, id')
-      .order('created_at', { ascending: false });
+// Saludo y fecha
+(function(){
+  const h = +partes(new Date()).hour;
+  $('saludo').textContent = h < 12 ? 'Buenos días.' : h < 19 ? 'Buenas tardes.' : 'Buenas noches.';
+  $('fecha').textContent = new Date().toLocaleDateString('es-MX',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'});
+})();
 
-    const aprobados = proyectos?.filter(p => p.estado_aprobacion !== 'pendiente') || [];
-    const pendientes = proyectos?.filter(p => p.estado_aprobacion === 'pendiente') || [];
-
-    const activos = aprobados.filter(p => p.etapa < 5).length;
-    const instalados = aprobados.filter(p => p.etapa === 3).length;
-    const cerrados = aprobados.filter(p => p.etapa === 5).length;
-    const porCobrar = aprobados.reduce((s,p) => s+((p.monto||0)-(p.cobrado||0)), 0);
-
-    document.getElementById('stat-proyectos').textContent = activos;
-    document.getElementById('stat-cobrar').textContent = fmt(porCobrar);
-    document.getElementById('proy-activos').textContent = activos;
-    document.getElementById('proy-instalados').textContent = instalados;
-    document.getElementById('proy-cerrados').textContent = cerrados;
-
-    if (pendientes.length > 0) {
-      document.getElementById('aprobaciones-section').style.display = 'block';
-      renderPendientes(pendientes);
-    }
-
-    const mesInicio = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
-    const mesFin = new Date(now.getFullYear(), now.getMonth()+1, 0).toISOString().split('T')[0];
-    const { data: movs } = await db.from('movimientos').select('tipo, monto').gte('fecha', mesInicio).lte('fecha', mesFin);
-    const ingresos = movs?.filter(m=>m.tipo==='ingreso').reduce((s,m)=>s+(m.monto||0),0)||0;
-    const egresos = movs?.filter(m=>m.tipo==='egreso').reduce((s,m)=>s+(m.monto||0),0)||0;
-    const balance = ingresos - egresos;
-    const balEl = document.getElementById('stat-balance');
-    balEl.textContent = fmt(Math.abs(balance));
-    balEl.className = 'stat-valor ' + (balance >= 0 ? 'verde' : 'rojo');
-    document.getElementById('stat-mes').textContent = now.toLocaleDateString('es-MX',{month:'long'});
-
-    const { data: cartera } = await db.from('cartera_credito').select('id');
-    document.getElementById('stat-cartera').textContent = cartera?.length || 0;
-
-    document.getElementById('status-dot').className = 'dot ok';
-    document.getElementById('status-text').textContent = 'Conectado';
-
-  } catch(e) {
-    document.getElementById('status-text').textContent = 'Sin conexión';
+// Agenda (Google Calendar vía /api/agenda)
+function cuando(ev){
+  const dia = ev.todoDia ? ev.inicio.slice(0,10) : (()=>{const p=partes(new Date(ev.inicio));return `${p.year}-${p.month}-${p.day}`})();
+  const [y,m,d] = dia.split('-').map(Number);
+  const f = new Date(Date.UTC(y,m-1,d,12));
+  let t = f.toLocaleDateString('es-MX',{timeZone:'UTC',weekday:'short',day:'numeric'}).replace('.','');
+  if (dia === hoyISO()) t = 'Hoy';
+  const hora = ev.todoDia ? 'Todo el día' :
+    new Date(ev.inicio).toLocaleTimeString('es-MX',{timeZone:TZ,hour:'numeric',minute:'2-digit'});
+  return {dia, t, hora};
+}
+async function cargarAgenda(){
+  const cont = $('agenda-lista');
+  try{
+    const desde = hoyISO();
+    const [y,m,d] = desde.split('-').map(Number);
+    const hasta = new Date(Date.UTC(y,m-1,d+15)).toISOString().slice(0,10);
+    const r = await fetch(`/api/agenda?from=${desde}T00:00:00Z&to=${hasta}T00:00:00Z`);
+    if(!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    const evs = (j.eventos||[]).map(e => ({e, c:cuando(e)})).filter(x => x.c.dia >= desde)
+      .sort((a,b) => a.e.inicio < b.e.inicio ? -1 : 1).slice(0,5);
+    window._proximos = evs;
+    cont.innerHTML = evs.length ? evs.map(({e,c}) => `
+      <a class="ev" href="agenda.html">
+        <span class="cuando">${esc(c.t)}</span>
+        <span class="que">${esc(e.titulo)}</span>
+        <span class="cal">${esc(c.hora)} · ${esc(e.calendario)}</span>
+      </a>`).join('') : '<div class="vacio">No hay eventos en los próximos 15 días.</div>';
+  }catch(err){
+    cont.innerHTML = '<div class="vacio">No se pudo cargar la agenda.</div>';
   }
 }
 
-function renderPendientes(pendientes) {
-  document.getElementById('aprobaciones-lista').innerHTML = pendientes.map(p => `
-    <div class="aprobacion-card">
-      <div class="aprobacion-header">
-        <div>
-          <div class="aprobacion-nombre">${p.clientes?.nombre||'Sin nombre'}</div>
-          <div class="aprobacion-meta">Vendedor: ${p.vendedor||'—'} · ${p.fecha_instalacion||'Sin fecha'}</div>
-        </div>
-        <div class="aprobacion-monto">${fmt(p.monto)}</div>
+// Datos de Supabase
+let pendientes = [];
+async function cargarDatos(){
+  try{
+    const { data: proyectos, error } = await db.from('proyectos')
+      .select('id, monto, cobrado, estado_aprobacion, etapa, clientes(nombre), vendedor, paneles, inversor, fecha_instalacion, notas')
+      .order('created_at',{ascending:false});
+    if(error) throw error;
+    pendientes = (proyectos||[]).filter(p => p.estado_aprobacion === 'pendiente');
+    const aprobados = (proyectos||[]).filter(p => p.estado_aprobacion !== 'pendiente');
+    const conSaldo = aprobados.filter(p => p.etapa < 5 && ((p.monto||0)-(p.cobrado||0)) > 0).length;
+
+    const frases = [];
+    if(pendientes.length) frases.push(`<a href="#aprobaciones">${pendientes.length} ${pendientes.length===1?'venta por aprobar':'ventas por aprobar'}</a>`);
+    if(conSaldo) frases.push(`${conSaldo} ${conSaldo===1?'proyecto con saldo por cobrar':'proyectos con saldo por cobrar'}`);
+    $('resumen').innerHTML = frases.length ? 'Pendiente: ' + frases.join(' · ') + '.' : 'Todo al día.';
+
+    $('aprobaciones').style.display = pendientes.length ? 'block' : 'none';
+    renderPendientes();
+    $('punto').className = 'punto ok'; $('estado').textContent = 'Conectado';
+  }catch(e){
+    $('resumen').textContent = 'Esto es lo que viene en la agenda.';
+    $('estado').textContent = 'Sin conexión';
+  }
+}
+function renderPendientes(){
+  $('aprobaciones-lista').innerHTML = pendientes.map(p => `
+    <div class="apr">
+      <div class="apr-fila">
+        <div><div class="apr-nombre">${esc(p.clientes?.nombre||'Sin nombre')}</div>
+        <div class="apr-meta">Vendedor: ${esc(p.vendedor||'—')} · ${esc(p.fecha_instalacion||'Sin fecha')} · ${esc(p.paneles||'—')} paneles · ${esc(p.inversor||'—')}</div></div>
+        <div class="apr-monto">${fmt(p.monto)}</div>
       </div>
-      <div class="aprobacion-grid">
-        <div class="aprobacion-item">
-          <div class="aprobacion-item-label">Paneles</div>
-          <div class="aprobacion-item-valor">${p.paneles||'—'}</div>
-        </div>
-        <div class="aprobacion-item">
-          <div class="aprobacion-item-label">Inversor</div>
-          <div class="aprobacion-item-valor" style="font-size:13px">${p.inversor||'—'}</div>
-        </div>
-        <div class="aprobacion-item">
-          <div class="aprobacion-item-label">Anticipo</div>
-          <div class="aprobacion-item-valor" style="font-size:15px">${fmt(p.cobrado)}</div>
-        </div>
-      </div>
-      ${p.notas?`<div class="aprobacion-notas">${p.notas}</div>`:''}
-      <div class="aprobacion-actions">
-        <button class="btn-aprobar" onclick="aprobarProyecto(${p.id})">Aprobar — entra a Venta Cerrada</button>
-        <button class="btn-rechazar" onclick="rechazarProyecto(${p.id})">Rechazar</button>
+      <div class="apr-meta">Anticipo: ${fmt(p.cobrado)}</div>
+      ${p.notas?`<div class="apr-notas">${esc(p.notas)}</div>`:''}
+      <div class="acciones">
+        <button class="btn ok" onclick="aprobarProyecto(${+p.id})">Aprobar</button>
+        <button class="btn no" onclick="rechazarProyecto(${+p.id})">Rechazar</button>
       </div>
     </div>`).join('');
 }
-
-async function aprobarProyecto(id) {
-  if (!confirm('¿Aprobar este proyecto?')) return;
-  const { error } = await db.from('proyectos').update({ estado_aprobacion: 'aprobado', etapa: 1 }).eq('id', id);
-  if (error) { alert('Error al aprobar'); return; }
-  await cargarStats();
+async function aprobarProyecto(id){
+  if(!confirm('¿Aprobar este proyecto? Entra a Venta Cerrada.')) return;
+  const { error } = await db.from('proyectos').update({estado_aprobacion:'aprobado',etapa:1}).eq('id',id);
+  if(error){ alert('Error al aprobar'); return; }
+  cargarDatos();
+}
+async function rechazarProyecto(id){
+  if(!confirm('¿Rechazar y eliminar este proyecto?')) return;
+  const { error } = await db.from('proyectos').delete().eq('id',id);
+  if(error){ alert('Error al rechazar'); return; }
+  cargarDatos();
 }
 
-async function rechazarProyecto(id) {
-  if (!confirm('¿Rechazar y eliminar este proyecto?')) return;
-  const { error } = await db.from('proyectos').delete().eq('id', id);
-  if (error) { alert('Error al rechazar'); return; }
-  await cargarStats();
-}
-
-cargarStats();
+cargarDatos();
+cargarAgenda();
 </script>
 </body>
 </html>

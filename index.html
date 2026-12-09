@@ -653,7 +653,7 @@ function renderKanban() {
             const sinPaco = p.etapa<=3&&!p.paco_confirmado;
             return `<div class="tarjeta" onclick="verDetalle(${p.id})">
               <div class="tarjeta-nombre">${esc(nombre)}</div>
-              <div class="tarjeta-tipo">${tipoLabel(p.tipo)}${p.tiene_bateria?' · Batería':''}</div>
+              <div class="tarjeta-tipo">${tipoLabel(p.tipo)}${p.tiene_bateria?' · Batería':''}${facturaTxt(p)?' · '+facturaTxt(p):''}</div>
               <div class="tarjeta-monto">${fmt(p.monto)}</div>
               <div class="tarjeta-pendiente">${pendiente>0?'Por cobrar '+fmt(pendiente):'Cobro completo'}</div>
               ${matFalta?'<div class="tarjeta-estado aviso">Materiales pendientes</div>':''}
@@ -1039,7 +1039,7 @@ async function verDetalle(id) {
         <div class="checklist">
           <div class="check-item ${p.levantamiento_tecnico?'ok':''}" onclick="toggleCheck(${id},'levantamiento_tecnico',${!p.levantamiento_tecnico})">
             <div class="check-box">${p.levantamiento_tecnico?'✓':''}</div>
-            <div><div class="check-label">Levantamiento técnico hecho</div><div class="check-sub">${p.requiere_factura===true?'Requiere factura':p.requiere_factura===false?'Sin factura':'Factura sin definir'}</div></div>
+            <div><div class="check-label">Levantamiento técnico hecho</div><div class="check-sub">Visita al domicilio</div></div>
           </div>
           <div class="check-item ${p.mat_paneles_ok?'ok':''}" onclick="toggleCheck(${id},'mat_paneles_ok',${!p.mat_paneles_ok})">
             <div class="check-box">${p.mat_paneles_ok?'✓':''}</div>
@@ -1075,6 +1075,7 @@ async function verDetalle(id) {
           <div class="modal-campo"><div class="modal-campo-label">Monto total</div><div class="modal-campo-valor" style="color:var(--verde)">${fmt(p.monto)}</div></div>
           <div class="modal-campo"><div class="modal-campo-label">Cobrado</div><div class="modal-campo-valor">${fmt(p.cobrado)} (${pct(p.cobrado,p.monto)}%)</div></div>
           <div class="modal-campo"><div class="modal-campo-label">Por cobrar</div><div class="modal-campo-valor" style="color:var(--suave)">${fmt(pendiente)} (en planeación)</div></div>
+          <div class="modal-campo"><div class="modal-campo-label">Factura</div><div class="modal-campo-valor">${facturaTxt(p)||'Sin definir'}</div></div>
         </div>
       </div>`;
   }
@@ -1103,6 +1104,7 @@ async function verDetalle(id) {
           <div class="modal-campo"><div class="modal-campo-label">Cobrado</div><div class="modal-campo-valor">${fmt(p.cobrado)} (${pct(p.cobrado,p.monto)}%)</div></div>
           <div class="modal-campo"><div class="modal-campo-label">Por cobrar</div><div class="modal-campo-valor" style="color:var(--sol);font-weight:700">${fmt(pendiente)} (en instalación)</div></div>
           <div class="modal-campo"><div class="modal-campo-label">CFE</div><div class="modal-campo-valor">${!p.cfe||p.cfe==='no'?'No aplica':p.cfe==='pendiente'?'Pendiente':p.cfe==='proceso'?'En proceso':'Listo'}</div></div>
+          <div class="modal-campo"><div class="modal-campo-label">Factura</div><div class="modal-campo-valor">${facturaTxt(p)||'Sin definir'}</div></div>
         </div>
       </div>`;
   }
@@ -1119,6 +1121,7 @@ async function verDetalle(id) {
           <div class="modal-campo"><div class="modal-campo-label">Trámite CFE</div><div class="modal-campo-valor">${!p.cfe||p.cfe==='no'?'No aplica':p.cfe==='pendiente'?'Pendiente':p.cfe==='proceso'?'En proceso':'✓ Completado'}</div></div>
           <div class="modal-campo"><div class="modal-campo-label">Servicios extras</div><div class="modal-campo-valor">${p.extras||'Ninguno'}</div></div>
           <div class="modal-campo"><div class="modal-campo-label">Cobrado</div><div class="modal-campo-valor">${fmt(p.cobrado)} (${pct(p.cobrado,p.monto)}%)</div></div>
+          <div class="modal-campo"><div class="modal-campo-label">Factura</div><div class="modal-campo-valor">${facturaTxt(p)||'Sin definir'}</div></div>
         </div>
       </div>`;
   }
@@ -1230,18 +1233,46 @@ async function desarchivarProyecto(id) {
 function abrirEdicion(id) {
   const p = proyectos.find(x=>x.id===id);
   if (!p) return;
-  document.getElementById('modal-nombre').textContent = `Editar — ${p.clientes?.nombre||''}`;
+  const c = p.clientes || {};
+  const sel = (v, o) => v === o ? 'selected' : '';
+  const INV = ['Growatt 3.3k','Growatt 5k','Growatt 6k'];
+  const invOtro = !!p.inversor && !INV.includes(p.inversor);
+  const invTexto = invOtro ? p.inversor.replace(/^Otro:?\s*/,'') : '';
+  const MODELOS = [['5k','Luxpower 5kWh'],['16k','Luxpower 16kWh']];
+  if (p.bateria_modelo && !MODELOS.some(m=>m[0]===p.bateria_modelo)) MODELOS.push([p.bateria_modelo,'Luxpower '+p.bateria_modelo]);
+  const INVB = ['Cargador 3k','Cargador 6k','Cargador 12k','Híbrido 8k','Híbrido 12k','Híbrido 13k'];
+  const vendedores = ['Sergio','Alejandro','Luis'];
+  if (p.vendedor && !vendedores.includes(p.vendedor)) vendedores.push(p.vendedor);
+  document.getElementById('modal-nombre').textContent = 'Editar proyecto';
   document.getElementById('modal-body').innerHTML = `
     <div class="form-grid">
+      <div class="form-campo full"><label>Nombre del cliente *</label><input type="text" id="ed-nombre" value="${esc(c.nombre||'')}"></div>
+      <div class="form-campo"><label>Teléfono</label><input type="text" id="ed-telefono" value="${esc(c.telefono||'')}"></div>
+      <div class="form-campo"><label>Vendedor</label>
+        <select id="ed-vendedor">${vendedores.map(v=>`<option value="${esc(v)}" ${sel(p.vendedor,v)}>${esc(v)}</option>`).join('')}</select>
+      </div>
+      <div class="form-campo"><label>Tipo</label>
+        <select id="ed-tipo">
+          <option value="baja-tension" ${sel(p.tipo,'baja-tension')||(!p.tipo?'selected':'')}>Baja Tensión</option>
+          <option value="media-tension" ${sel(p.tipo,'media-tension')}>Media Tensión</option>
+          <option value="pdbt" ${sel(p.tipo,'pdbt')}>PDBT</option>
+        </select>
+      </div>
+      <div class="form-campo"><label>Paneles</label><input type="number" id="ed-paneles" value="${p.paneles||0}"></div>
+      <div class="form-campo"><label>Inversor</label>
+        <select id="ed-inversor" onchange="toggleEdInversorOtro()">
+          <option value="" ${!p.inversor?'selected':''}>Ninguno</option>
+          ${INV.map(v=>`<option value="${v}" ${sel(p.inversor,v)}>${v}</option>`).join('')}
+          <option value="__otro" ${invOtro?'selected':''}>Otro</option>
+        </select>
+      </div>
+      <div class="form-campo" id="ed-inversor-otro-wrap" style="display:${invOtro?'flex':'none'}"><label>¿Cuál inversor?</label><input type="text" id="ed-inversor-otro" value="${esc(invTexto)}" placeholder="Marca y modelo"></div>
       <div class="form-campo"><label>Monto total ($)</label><input type="number" id="ed-monto" value="${p.monto||0}"></div>
       <div class="form-campo"><label>Total cobrado ($)</label><input type="number" id="ed-cobrado" value="${p.cobrado||0}"></div>
-      <div class="form-campo"><label>Paneles</label><input type="number" id="ed-paneles" value="${p.paneles||0}"></div>
-      <div class="form-campo"><label>Inversor Growatt</label>
-        <select id="ed-inversor">
-          <option value="" ${!p.inversor?'selected':''}>Ninguno</option>
-          <option value="Growatt 3.3k" ${p.inversor==='Growatt 3.3k'?'selected':''}>Growatt 3.3k</option>
-          <option value="Growatt 5k" ${p.inversor==='Growatt 5k'?'selected':''}>Growatt 5k</option>
-          <option value="Growatt 6k" ${p.inversor==='Growatt 6k'?'selected':''}>Growatt 6k</option>
+      <div class="form-campo"><label>Levantamiento técnico</label>
+        <select id="ed-levantamiento">
+          <option value="no" ${p.levantamiento_tecnico!==true?'selected':''}>Aún no se hace</option>
+          <option value="si" ${p.levantamiento_tecnico===true?'selected':''}>Ya se hizo</option>
         </select>
       </div>
       <div class="form-campo"><label>Trámite CFE</label>
@@ -1252,57 +1283,49 @@ function abrirEdicion(id) {
           <option value="listo" ${p.cfe==='listo'?'selected':''}>Completado</option>
         </select>
       </div>
-      <div class="form-campo full"><label>Servicios extras</label>
+      <div class="form-campo"><label>Servicios extras</label>
         <select id="ed-extras">
           <option value="" ${!p.extras?'selected':''}>Ninguno</option>
-          <option value="Aumento de carga" ${p.extras==='Aumento de carga'?'selected':''}>Aumento de carga</option>
-          <option value="Cambio de nombre" ${p.extras==='Cambio de nombre'?'selected':''}>Cambio de nombre</option>
-          <option value="Cambio de nombre + Aumento de carga" ${p.extras==='Cambio de nombre + Aumento de carga'?'selected':''}>Ambos</option>
+          <option value="Aumento de carga" ${sel(p.extras,'Aumento de carga')}>Aumento de carga</option>
+          <option value="Cambio de nombre" ${sel(p.extras,'Cambio de nombre')}>Cambio de nombre</option>
+          <option value="Cambio de nombre + Aumento de carga" ${sel(p.extras,'Cambio de nombre + Aumento de carga')}>Ambos</option>
         </select>
       </div>
-      <div class="form-campo full"><label>Notas</label><textarea id="ed-notas">${p.notas||''}</textarea></div>
-      <div style="border-top:1px solid var(--borde);padding-top:14px;margin-top:4px">
-        <div style="font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--suave);margin-bottom:12px">🔋 Sistema de batería</div>
-        <div class="form-grid">
-          <div class="form-campo full">
-            <label>¿Incluye batería?</label>
-            <select id="ed-bateria" onchange="toggleBateriaFields()">
-              <option value="false" ${!p.tiene_bateria?'selected':''}>No incluye batería</option>
-              <option value="true" ${p.tiene_bateria?'selected':''}>Sí incluye batería</option>
+      <div class="form-campo full"><label>Notas</label><textarea id="ed-notas">${esc(p.notas||'')}</textarea></div>
+      <div style="grid-column:1/-1;padding-top:8px">
+        <div class="form-seccion">Sistema de batería</div>
+        <div class="form-campo full">
+          <label>¿Incluye batería?</label>
+          <select id="ed-bateria" onchange="toggleBateriaFields()">
+            <option value="false" ${!p.tiene_bateria?'selected':''}>No incluye batería</option>
+            <option value="true" ${p.tiene_bateria?'selected':''}>Sí incluye batería</option>
+          </select>
+        </div>
+        <div id="ed-bateria-fields" style="display:${p.tiene_bateria?'grid':'none'};grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+          <div class="form-campo"><label>Modelo de batería</label>
+            <select id="ed-bateria-modelo">${MODELOS.map(m=>`<option value="${esc(m[0])}" ${sel(p.bateria_modelo,m[0])}>${esc(m[1])}</option>`).join('')}</select>
+          </div>
+          <div class="form-campo"><label>Cantidad de baterías</label>
+            <input type="number" id="ed-bateria-qty" value="${p.bateria_qty||1}" min="1">
+          </div>
+          <div class="form-campo full"><label>Inversor Luxpower</label>
+            <select id="ed-inversor-bateria">
+              <option value="">Seleccionar...</option>
+              ${INVB.map(v=>`<option value="${v}" ${sel(p.inversor_bateria,v)}>${v}</option>`).join('')}
             </select>
           </div>
-          <div id="ed-bateria-fields" class="${p.tiene_bateria?'':'hidden'}" style="grid-column:1/-1;display:${p.tiene_bateria?'grid':'none'};grid-template-columns:1fr 1fr;gap:12px">
-            <div class="form-campo"><label>Modelo de batería</label>
-              <select id="ed-bateria-modelo">
-                <option value="5.1k" ${p.bateria_modelo==='5.1k'?'selected':''}>Luxpower 5.1kWh</option>
-                <option value="14.3k" ${p.bateria_modelo==='14.3k'?'selected':''}>Luxpower 14.3kWh</option>
-              </select>
-            </div>
-            <div class="form-campo"><label>Cantidad de baterías</label>
-              <input type="number" id="ed-bateria-qty" value="${p.bateria_qty||1}" min="1">
-            </div>
-            <div class="form-campo full"><label>Inversor Luxpower</label>
-              <select id="ed-inversor-bateria">
-                <option value="">Seleccionar...</option>
-                <optgroup label="Cargador (sin trámite CFE)">
-                  <option value="Cargador 3k" ${p.inversor_bateria==='Cargador 3k'?'selected':''}>Cargador 3k</option>
-                  <option value="Cargador 6k" ${p.inversor_bateria==='Cargador 6k'?'selected':''}>Cargador 6k</option>
-                  <option value="Cargador 12k" ${p.inversor_bateria==='Cargador 12k'?'selected':''}>Cargador 12k</option>
-                </optgroup>
-                <optgroup label="Híbrido (requiere trámite CFE)">
-                  <option value="Híbrido 8k" ${p.inversor_bateria==='Híbrido 8k'?'selected':''}>Híbrido 8k</option>
-                  <option value="Híbrido 12k" ${p.inversor_bateria==='Híbrido 12k'?'selected':''}>Híbrido 12k</option>
-                  <option value="Híbrido 13k" ${p.inversor_bateria==='Híbrido 13k'?'selected':''}>Híbrido 13k</option>
-                </optgroup>
-              </select>
-            </div>
-          </div>
         </div>
-      </div>`;
+      </div>
+    </div>`;
   document.getElementById('modal-footer').innerHTML = `
-    <button class="btn btn-secondary" onclick="verDetalle(${id})">← Cancelar</button>
+    <button class="btn btn-secondary" onclick="verDetalle(${id})">Cancelar</button>
     <div style="flex:1"></div>
-    <button class="btn btn-primary" onclick="guardarEdicion(${id})">💾 Guardar</button>`;
+    <button class="btn btn-primary" onclick="guardarEdicion(${id})">Guardar</button>`;
+}
+
+function toggleEdInversorOtro() {
+  const otro = document.getElementById('ed-inversor').value === '__otro';
+  document.getElementById('ed-inversor-otro-wrap').style.display = otro ? 'flex' : 'none';
 }
 
 function toggleNpBateria() {
@@ -1318,12 +1341,21 @@ function toggleBateriaFields() {
 }
 
 async function guardarEdicion(id) {
+  const p = proyectos.find(x=>x.id===id);
+  const nombre = document.getElementById('ed-nombre').value.trim();
+  if (!nombre) { showToast('El nombre no puede quedar vacío','error'); return; }
   const tieneBateria = document.getElementById('ed-bateria').value === 'true';
+  const invSel = document.getElementById('ed-inversor').value;
+  const inversor = invSel === '__otro' ? ('Otro' + (document.getElementById('ed-inversor-otro').value.trim() ? ': ' + document.getElementById('ed-inversor-otro').value.trim() : '')) : invSel;
+  const vendedor = document.getElementById('ed-vendedor').value;
   const updates = {
+    tipo: document.getElementById('ed-tipo').value,
+    vendedor,
     monto: parseFloat(document.getElementById('ed-monto').value)||0,
     cobrado: parseFloat(document.getElementById('ed-cobrado').value)||0,
     paneles: parseInt(document.getElementById('ed-paneles').value)||0,
-    inversor: document.getElementById('ed-inversor').value,
+    inversor,
+    levantamiento_tecnico: document.getElementById('ed-levantamiento').value === 'si',
     cfe: document.getElementById('ed-cfe').value,
     extras: document.getElementById('ed-extras').value,
     notas: document.getElementById('ed-notas').value,
@@ -1332,8 +1364,19 @@ async function guardarEdicion(id) {
     bateria_qty: tieneBateria ? parseInt(document.getElementById('ed-bateria-qty').value)||1 : null,
     inversor_bateria: tieneBateria ? document.getElementById('ed-inversor-bateria').value : null,
   };
-  const { error } = await db.from('proyectos').update(updates).eq('id', id);
-  if (error) { showToast('Error al guardar','error'); return; }
+  let { error } = await db.from('proyectos').update(updates).eq('id', id);
+  let faltanColumnas = false;
+  if (error && /levantamiento_tecnico|schema cache/i.test(error.message||'')) {
+    delete updates.levantamiento_tecnico;
+    ({ error } = await db.from('proyectos').update(updates).eq('id', id));
+    faltanColumnas = !error;
+  }
+  if (error) { showToast('Error al guardar: ' + (error.message||''),'error'); return; }
+  if (p?.cliente_id) {
+    const { error: errC } = await db.from('clientes').update({ nombre, telefono: document.getElementById('ed-telefono').value, vendedor }).eq('id', p.cliente_id);
+    if (errC) { showToast('Se guardó el proyecto, pero no el nombre o teléfono: ' + (errC.message||''),'error'); }
+  }
+  if (faltanColumnas) alert('Se guardó todo menos el levantamiento técnico: falta correr el SQL de columnas nuevas en Supabase (sql/2026-12-09-nuevo-proyecto.sql).');
   showToast('Proyecto actualizado ✓','success');
   cerrarModal('modal-detalle');
   await cargarProyectos();
@@ -1357,6 +1400,7 @@ async function eliminarProyecto(id) {
 }
 
 // ── NUEVO PROYECTO ──
+function facturaTxt(p) { return p.requiere_factura===true?'Con factura':p.requiere_factura===false?'Sin factura':''; }
 function tipoLabel(t) { return ({'media-tension':'Media tensión','pdbt':'PDBT'})[t] || 'Baja tensión'; }
 function toggleInversorOtro() {
   const otro = document.getElementById('np-inversor').value === '__otro';

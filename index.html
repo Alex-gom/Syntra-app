@@ -211,32 +211,74 @@ td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
 .toast.success { }
 
 .hidden { display: none; }
+
+/* ── REDISEÑO ESTILO APPLE ── */
+.header{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;height:52px}
+.header-back{font-size:15px;color:var(--verde);text-decoration:none}
+.header-back:hover{opacity:.7}
+.header-logo{font-size:15px;letter-spacing:.32em}
+.header-right{justify-content:flex-end}
+.contenido{max-width:1280px;padding:0 32px 64px}
+.enc{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;padding:56px 0 28px}
+.enc h1{font-size:clamp(40px,6vw,56px);line-height:1.05;font-weight:600;letter-spacing:-.03em}
+.enc p{margin-top:12px;font-size:clamp(17px,2.2vw,21px);color:var(--suave)}
+.btn-nuevo-proyecto{border-radius:980px;padding:0 24px;min-height:44px;font-size:15px}
+.seg{display:inline-flex;gap:4px;background:#e8e8ed;border-radius:980px;padding:4px;margin-bottom:36px}
+.seg .tab{padding:0 18px;min-height:36px;display:flex;align-items:center;border:0;border-radius:980px;font-size:14px;color:var(--suave)}
+.seg .tab.active{background:#fff;color:var(--texto);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+#stats-row{display:none}
+.kanban{gap:20px;padding-bottom:16px;align-items:flex-start}
+.columna{flex:1 0 232px;min-width:232px;max-width:none;background:transparent;border:0;border-radius:0;padding:0}
+.columna-header{border-top:2px solid var(--texto);padding-top:12px;margin-bottom:16px;align-items:baseline}
+.columna-nombre{font-size:17px;font-weight:600;letter-spacing:-.01em;text-transform:none;color:var(--texto)}
+.columna-count{font-size:15px;font-weight:400;background:transparent;border:0;padding:0;color:var(--suave)}
+.columna-items{gap:12px}
+.tarjeta{background:#fff;border:0;border-left:0;border-radius:20px;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.04)}
+.tarjeta:hover{box-shadow:0 2px 4px rgba(0,0,0,.06),0 14px 32px rgba(0,0,0,.08);transform:translateY(-2px)}
+.tarjeta-nombre{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:0}
+.tarjeta-tipo{font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--suave);margin:2px 0 0}
+.tarjeta.media-tension .tarjeta-tipo{color:var(--suave)}
+.tarjeta-monto{font-size:28px;font-weight:300;letter-spacing:-.03em;color:var(--texto);margin-top:16px}
+.tarjeta-pendiente{font-size:13px;color:var(--suave);margin-top:2px}
+.tarjeta-estado{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px}
+.tarjeta-estado::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.tarjeta-estado.aviso{color:#8a5a00}.tarjeta-estado.aviso::before{background:#e09b00}
+.tarjeta-estado.listo{color:var(--verde)}
+.empty-col{padding:20px 0;text-align:left;font-size:13px}
+.tabla-archivo{background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.04);overflow:hidden}
+@media(max-width:640px){.contenido{padding:0 16px 48px}.header{padding:0 16px}.header-date{display:none}}
 </style>
 </head>
 <body>
 
 <div class="header">
-  <div class="header-left">
-    <div class="header-logo">SYNTRA</div>
-    <div class="header-title">Plataforma operativa</div>
-  </div>
+  <a class="header-back" href="syntra-hub.html">‹ Inicio</a>
+  <div class="header-logo">SYNTRA</div>
   <div class="header-right">
-    <button class="btn-nuevo-proyecto" onclick="abrirNuevoProyecto()">+ Nuevo proyecto</button>
     <span class="conn-status conn-loading" id="conn-status">● Conectando...</span>
     <div class="header-date" id="fecha-actual"></div>
   </div>
 </div>
 
-<div class="tabs">
-  <div class="tab active" onclick="mostrarVista('kanban', this)">🗂 Tablero</div>
-  <div class="tab" onclick="mostrarVista('tabla', this)">📋 Lista</div>
-  <div class="tab" onclick="mostrarVista('calendario', this)">📅 Calendario</div>
-  <div class="tab" onclick="mostrarVista('materiales', this)">📦 Materiales</div>
-  <div class="tab" onclick="mostrarVista('reporte', this)">📊 Reporte</div>
-  <div class="tab" onclick="mostrarVista('archivo', this)">🗃 Archivo</div>
-</div>
-
 <div class="contenido">
+  <div class="enc">
+    <div>
+      <h1>Proyectos</h1>
+      <p id="enc-sub"></p>
+    </div>
+    <button class="btn-nuevo-proyecto" onclick="abrirNuevoProyecto()">Nuevo proyecto</button>
+  </div>
+  <div class="seg">
+    <div class="tab active" data-vista="kanban" onclick="mostrarVista('kanban', this)">Tablero</div>
+    <div class="tab" data-vista="archivo" onclick="mostrarVista('archivo', this)">Archivo</div>
+    <!-- OCULTAS (se restauran quitando el comentario y agregando de nuevo data-vista):
+    Lista (tabla), Calendario, Materiales, Reporte: sus vistas siguen en el código más abajo.
+    <div class="tab" data-vista="tabla" onclick="mostrarVista('tabla', this)">Lista</div>
+    <div class="tab" data-vista="calendario" onclick="mostrarVista('calendario', this)">Calendario</div>
+    <div class="tab" data-vista="materiales" onclick="mostrarVista('materiales', this)">Materiales</div>
+    <div class="tab" data-vista="reporte" onclick="mostrarVista('reporte', this)">Reporte</div>
+    -->
+  </div>
   <div class="stats-row" id="stats-row">
     <div class="stat-card"><div class="loading-spinner"></div></div>
     <div class="stat-card"></div><div class="stat-card"></div>
@@ -472,6 +514,7 @@ let vistaActual = 'kanban';
 let calMes = new Date();
 calMes.setDate(1);
 
+const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => '$' + Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:0});
 const pct = (a,b) => b>0 ? Math.round((a/b)*100) : 0;
 const getEtapaNombre = id => ETAPAS.find(e=>e.id===id)?.nombre||'';
@@ -526,12 +569,11 @@ function renderStats() {
 // ── KANBAN ──
 function renderKanban() {
   const board = document.getElementById('vista-kanban');
-  board.innerHTML = `
-    <div class="kanban-toolbar">
-      <div style="font-size:13px;color:var(--suave)">${proyectos.filter(p=>p.etapa<5).length} proyectos activos</div>
-      <button class="btn-nuevo-proyecto" onclick="abrirNuevoProyecto()">+ Nuevo proyecto</button>
-    </div>
-    <div class="kanban" id="kanban-board"></div>`;
+  const activos = proyectos.filter(p=>p.etapa<5).length;
+  const listos = proyectos.filter(p=>p.etapa===2&&p.mat_paneles_ok&&p.mat_inversor_ok&&p.mat_estructura_ok&&p.paco_confirmado&&(!p.tiene_bateria||(p.mat_bateria_ok&&p.mat_inversor_bateria_ok))).length;
+  const sub = document.getElementById('enc-sub');
+  if (sub) sub.textContent = activos + (activos===1?' activo':' activos') + (listos ? ' · ' + listos + (listos===1?' listo para instalar':' listos para instalar') : '');
+  board.innerHTML = `<div class="kanban" id="kanban-board"></div>`;
   const kb = document.getElementById('kanban-board');
   ETAPAS.forEach(etapa => {
     const items = proyectos.filter(p=>p.etapa===etapa.id);
@@ -550,19 +592,14 @@ function renderKanban() {
             const checklistOk = p.mat_paneles_ok&&p.mat_inversor_ok&&p.mat_estructura_ok&&p.paco_confirmado&&(!p.tiene_bateria||(p.mat_bateria_ok&&p.mat_inversor_bateria_ok));
             const matFalta = p.etapa<=3&&(!p.mat_paneles_ok||!p.mat_inversor_ok||!p.mat_estructura_ok||(p.tiene_bateria&&(!p.mat_bateria_ok||!p.mat_inversor_bateria_ok)));
             const sinPaco = p.etapa<=3&&!p.paco_confirmado;
-            return `<div class="tarjeta ${p.tipo==='media-tension'?'media-tension':''}" onclick="verDetalle(${p.id})">
-              <div class="tarjeta-nombre">${nombre}</div>
-              <div class="tarjeta-tipo">${p.tipo==='media-tension'?'Media tensión':'Baja tensión'}${p.tiene_bateria?' · 🔋 Batería':''}</div>
+            return `<div class="tarjeta" onclick="verDetalle(${p.id})">
+              <div class="tarjeta-nombre">${esc(nombre)}</div>
+              <div class="tarjeta-tipo">${p.tipo==='media-tension'?'Media tensión':'Baja tensión'}${p.tiene_bateria?' · Batería':''}</div>
               <div class="tarjeta-monto">${fmt(p.monto)}</div>
-              ${pendiente>0?`<div class="tarjeta-pendiente">Por cobrar: ${fmt(pendiente)}</div>`:'<div style="font-size:11px;color:var(--verde)">✓ Cobro completo</div>'}
-              ${matFalta?'<div class="tarjeta-alerta">⚠ Materiales pendientes</div>':''}
-              ${sinPaco?'<div class="tarjeta-alerta">⚠ Paco por confirmar</div>':''}
-              ${p.etapa===2&&checklistOk?'<div style="font-size:10px;color:var(--verde);font-weight:600;margin-top:4px">✓ Listo para instalar</div>':''}
-              <div class="tarjeta-tags">
-                ${p.cfe&&p.cfe!=='no'?'<span class="tag tag-cfe">CFE</span>':''}
-                ${p.extras?'<span class="tag tag-extra">Extra</span>':''}
-                ${matFalta?'<span class="tag tag-mat">Mat.</span>':''}
-              </div>
+              <div class="tarjeta-pendiente">${pendiente>0?'Por cobrar '+fmt(pendiente):'Cobro completo'}</div>
+              ${matFalta?'<div class="tarjeta-estado aviso">Materiales pendientes</div>':''}
+              ${sinPaco?'<div class="tarjeta-estado aviso">Confirmar maquilador</div>':''}
+              ${p.etapa===2&&checklistOk?'<div class="tarjeta-estado listo">Listo para instalar</div>':''}
             </div>`;
           }).join('')}
       </div>`;
@@ -1097,13 +1134,13 @@ async function renderArchivo() {
 
   el.innerHTML = `
     <div style="margin-bottom:24px">
-      <div style="font-size:28px;font-weight:300;letter-spacing:-0.5px;margin-bottom:4px">Archivo</div>
+      <div style="font-size:28px;font-weight:600;letter-spacing:-0.02em;margin-bottom:4px">Archivo</div>
       <div style="font-size:13px;color:var(--suave)">${data.length} proyectos completados · ${fmt(totalFact)} facturado · ${fmt(totalCob)} cobrado</div>
     </div>
-    <div style="background:var(--blanco);border-radius:16px;border:1px solid var(--borde);overflow:hidden">
+    <div class="tabla-archivo">
       <table style="width:100%;border-collapse:collapse">
         <thead>
-          <tr style="background:var(--bg)">
+          <tr style="border-bottom:1px solid var(--bg)">
             <th style="padding:10px 16px;text-align:left;font-size:11px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--suave)">Cliente</th>
             <th style="padding:10px 16px;text-align:left;font-size:11px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--suave)">Sistema</th>
             <th style="padding:10px 16px;text-align:left;font-size:11px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--suave)">Monto</th>
@@ -1117,14 +1154,13 @@ async function renderArchivo() {
             <tr style="border-bottom:1px solid var(--bg)" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background=''">
               <td style="padding:13px 16px;font-weight:500;font-size:13px">${p.clientes?.nombre||'—'}</td>
               <td style="padding:13px 16px;font-size:12px;color:var(--suave)">${p.paneles?p.paneles+' paneles · ':''} ${p.inversor||'—'}</td>
-              <td style="padding:13px 16px;font-size:13px;font-weight:500;color:var(--verde)">${fmt(p.monto)}</td>
+              <td style="padding:13px 16px;font-size:13px;font-weight:500">${fmt(p.monto)}</td>
               <td style="padding:13px 16px;font-size:12px">
-                ${p.cfe&&p.cfe!=='no'?`<span style="font-size:10px;font-weight:500;background:var(--azul-claro);color:var(--azul);padding:2px 7px;border-radius:4px">CFE</span> `:''}
-                ${p.extras?`<span style="font-size:10px;font-weight:500;background:var(--morado-claro);color:var(--morado);padding:2px 7px;border-radius:4px">${p.extras}</span>`:'—'}
+                ${[p.cfe&&p.cfe!=='no'?'CFE':'', p.extras?esc(p.extras):''].filter(Boolean).join(' · ')||'—'}
               </td>
               <td style="padding:13px 16px;font-size:12px;color:var(--suave)">${p.fecha_instalacion||'—'}</td>
               <td style="padding:13px 16px;text-align:right">
-                <button onclick="desarchivarProyecto(${p.id})" style="font-size:11px;padding:5px 10px;border-radius:8px;border:1px solid var(--borde);background:var(--bg);cursor:pointer;color:var(--suave);font-family:inherit">Restaurar</button>
+                <button onclick="desarchivarProyecto(${p.id})" style="font-size:11px;padding:5px 10px;border-radius:980px;border:0;background:var(--bg);cursor:pointer;color:var(--verde);font-family:inherit;min-height:32px">Restaurar</button>
               </td>
             </tr>`).join('')}
         </tbody>
@@ -1401,7 +1437,8 @@ function mostrarVista(vista, tab) {
   document.querySelectorAll('.vista').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById('vista-'+vista).classList.add('active');
-  if(tab) tab.classList.add('active');
+  const _t = tab || document.querySelector('.seg .tab[data-vista="'+vista+'"]');
+  if(_t) _t.classList.add('active');
   if(vista==='reporte') renderReporte();
   if(vista==='calendario') renderCalendario();
   if(vista==='materiales') renderMateriales();

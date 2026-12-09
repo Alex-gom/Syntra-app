@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Syntra — Agenda</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f5f7;--blanco:#fff;--texto:#1d1d1f;--suave:#6e6e73;--borde:#d2d2d7;
+  --verde:#1d6f42;--azul:#0066cc;--rojo:#c0392b;--rc:#fdecea;--sc:#fdf3e0;
+}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--texto);min-height:100vh;-webkit-font-smoothing:antialiased}
+nav{background:rgba(245,245,247,.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--borde);height:54px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.nav-l{display:flex;align-items:center;gap:10px}
+.logo{font-size:16px;font-weight:600;letter-spacing:4px}
+.badge{font-size:10px;font-weight:600;background:#1d1d1f;color:#fff;border-radius:5px;padding:2px 7px;letter-spacing:.5px}
+.nav-r a{font-size:13px;color:var(--suave);text-decoration:none}
+.nav-r a:hover{color:var(--texto)}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 24px}
+
+/* Barra de herramientas */
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.mes{font-size:20px;font-weight:300;min-width:170px}
+.nav-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--borde);background:var(--blanco);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;font-family:inherit}
+.nav-btn:hover{background:var(--bg)}
+.btn{padding:6px 14px;border-radius:10px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--borde);background:transparent;color:var(--texto);font-family:inherit;text-decoration:none;display:inline-block}
+.btn:hover{background:var(--blanco)}
+.btn.on{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+.seg{display:flex;gap:0;margin-left:auto}
+.seg .btn{border-radius:0}
+.seg .btn:first-child{border-radius:10px 0 0 10px}
+.seg .btn:last-child{border-radius:0 10px 10px 0;border-left:none}
+
+/* Filtros */
+.filas{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.fila{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fila .lbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--suave);margin-right:4px;min-width:62px}
+.chip{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1.5px solid var(--borde);background:var(--bg);color:var(--suave);font-family:inherit;transition:.12s all}
+.chip.on{color:#fff}
+.chip.tipo.on{background:#1d1d1f;border-color:#1d1d1f}
+
+/* Estado */
+.estado{font-size:12px;color:var(--suave);margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.alerta{background:var(--rc);color:var(--rojo);border:1px solid var(--rojo);border-radius:10px;padding:8px 12px;font-size:12px;margin-bottom:12px}
+.aviso{background:var(--sc);color:#8b5e00;border-radius:10px;padding:8px 12px;font-size:12px;margin-bottom:12px}
+
+/* Mes */
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--borde);border-radius:14px;overflow:hidden}
+.dow{background:var(--bg);padding:8px 4px;text-align:center;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--suave)}
+.dia{background:var(--blanco);min-height:104px;padding:6px;cursor:pointer;min-width:0}
+.dia:hover{background:#fafafa}
+.dia.otro{background:var(--bg)}
+.dia.hoy{background:#f0f7ff}
+.num{font-size:12px;color:var(--suave);margin-bottom:4px}
+.dia.hoy .num{font-weight:700;color:var(--azul)}
+.ev{display:block;width:100%;text-align:left;border:none;border-radius:5px;padding:2px 6px;font-size:10px;font-weight:500;color:#fff;margin-bottom:2px;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:inherit}
+.mas{font-size:10px;color:var(--suave);padding:0 4px}
+
+/* Lista */
+.grupo{margin-bottom:20px}
+.grupo h3{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--suave);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--borde)}
+.grupo.hoy h3{color:var(--azul)}
+.item{display:block;width:100%;text-align:left;font-family:inherit;border:none;cursor:pointer;background:var(--blanco);border-radius:12px;padding:12px 14px;margin-bottom:8px;border-left:4px solid #999}
+.item:hover{background:#fafafa}
+.item .t{font-size:13px;font-weight:500;margin-bottom:3px;overflow-wrap:anywhere}
+.item .m{font-size:12px;color:var(--suave);display:flex;gap:12px;flex-wrap:wrap}
+.vacio{color:var(--suave);font-size:13px;padding:30px 0;text-align:center}
+
+/* Detalle */
+.fondo{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px;z-index:200}
+.fondo.abierto{display:flex}
+.modal{background:var(--blanco);border-radius:16px;max-width:460px;width:100%;max-height:85vh;overflow:auto;padding:20px}
+.modal h2{font-size:17px;font-weight:600;margin-bottom:4px;overflow-wrap:anywhere}
+.modal .fila-d{font-size:13px;margin-top:10px;display:flex;gap:8px}
+.modal .fila-d span:first-child{width:22px;flex-shrink:0}
+.modal .desc{white-space:pre-wrap;overflow-wrap:anywhere}
+.modal .cerrar{margin-top:16px;text-align:right}
+.tag{display:inline-block;font-size:11px;font-weight:600;color:#fff;border-radius:6px;padding:2px 8px;margin-bottom:8px}
+
+@media (max-width:640px){
+  .wrap{padding:14px 12px}
+  nav{padding:0 12px}
+  .dia{min-height:64px;padding:3px}
+  .ev{font-size:0;height:6px;padding:0;margin-bottom:2px}
+  .seg{margin-left:0}
+  .mes{min-width:0;font-size:17px}
+}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-l"><span class="logo">SYNTRA</span><span class="badge">AGENDA</span></div>
+  <div class="nav-r"><a href="syntra-hub.html">← Hub</a></div>
+</nav>
+
+<div class="wrap">
+  <div class="bar">
+    <button class="nav-btn" id="prev" aria-label="Mes anterior">‹</button>
+    <div class="mes" id="mes"></div>
+    <button class="nav-btn" id="next" aria-label="Mes siguiente">›</button>
+    <button class="btn" id="hoy">Hoy</button>
+    <div class="seg">
+      <button class="btn" id="v-mes">Mes</button>
+      <button class="btn" id="v-lista">Lista</button>
+    </div>
+    <button class="btn" id="recargar">↻</button>
+    <a class="btn" href="https://calendar.google.com" target="_blank" rel="noopener">+ Agendar en Google</a>
+  </div>
+
+  <div class="filas">
+    <div class="fila" id="f-cal"><span class="lbl">Calendario</span></div>
+    <div class="fila" id="f-tipo"><span class="lbl">Tipo</span></div>
+  </div>
+
+  <div id="mensajes"></div>
+  <div class="estado" id="estado"></div>
+  <div id="contenido"></div>
+</div>
+
+<div class="fondo" id="fondo">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+const TZ = 'America/Mexico_City';
+const TIPOS = {
+  visita:        { emoji: '🔍', nombre: 'Visita técnica' },
+  instalacion:   { emoji: '🔧', nombre: 'Instalación' },
+  mantenimiento: { emoji: '🔬', nombre: 'Mantenimiento' },
+  garantia:      { emoji: '⚡', nombre: 'Garantía / falla' },
+  junta:         { emoji: '🗓', nombre: 'Junta' },
+  bloqueo:       { emoji: '⛔', nombre: 'Bloqueo' },
+  otro:          { emoji: '📌', nombre: 'Otro' },
+};
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIAS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const DEMO = new URLSearchParams(location.search).has('demo');
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dos = (n) => String(n).padStart(2, '0');
+const ymd = (y, m, d) => `${y}-${dos(m + 1)}-${dos(d)}`;
+
+// Fecha de hoy en hora de México (YYYY-MM-DD)
+function hoyMX() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+}
+// Día (YYYY-MM-DD) de un instante, en hora de México
+function diaMX(iso) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso));
+}
+function hora(iso) {
+  return new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+}
+function sumarDias(s, n) {
+  const [y, m, d] = s.split('-').map(Number);
+  const f = new Date(Date.UTC(y, m - 1, d + n));
+  return `${f.getUTCFullYear()}-${dos(f.getUTCMonth() + 1)}-${dos(f.getUTCDate())}`;
+}
+function etiquetaDia(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const hoy = hoyMX();
+  if (s === hoy) return 'Hoy · ' + d + ' ' + MESES[m - 1];
+  if (s === sumarDias(hoy, 1)) return 'Mañana · ' + d + ' ' + MESES[m - 1];
+  return `${DIAS[dow]} ${d} ${MESES[m - 1]}`;
+}
+
+// Días (YYYY-MM-DD) que ocupa un evento
+function diasDe(e) {
+  if (e.todoDia) {
+    const out = [];
+    let d = e.inicio;
+    const fin = e.fin && e.fin > e.inicio ? e.fin : sumarDias(e.inicio, 1); // fin exclusivo
+    for (let i = 0; i < 31 && d < fin; i++) { out.push(d); d = sumarDias(d, 1); }
+    return out;
+  }
+  return [diaMX(e.inicio)];
+}
+function cuando(e) {
+  if (e.todoDia) return 'Todo el día';
+  return hora(e.inicio) + (e.fin ? ' – ' + hora(e.fin) : '');
+}
+
+// ── Estado ──────────────────────────────────────────────
+const hoy0 = hoyMX().split('-').map(Number);
+let anio = hoy0[0], mesIdx = hoy0[1] - 1;
+let vista = window.innerWidth <= 640 ? 'lista' : 'mes';
+let eventos = [];
+let errores = [];
+let cargado = false;
+let rango = null; // {desde, hasta} en YYYY-MM-DD
+const filtroCal = new Set();   // vacío = todos
+const filtroTipo = new Set();  // vacío = todos
+const colores = {};            // calendario -> color
+
+// ── Datos ───────────────────────────────────────────────
+function demoEventos() {
+  const h = hoyMX();
+  const mk = (off, titulo, cal, color, tipo, extra = {}) => ({
+    id: 'demo' + off + titulo, titulo, inicio: sumarDias(h, off), fin: sumarDias(h, off + 1), todoDia: true,
+    lugar: extra.lugar || '', descripcion: extra.descripcion || '', calendario: cal, color, tipo
+  });
+  return [
+    mk(0, '🔧 Instalación · Cliente de ejemplo · Refugio', 'Paco', '#1d6f42', 'instalacion', { lugar: 'Refugio, Querétaro', descripcion: 'Dato de ejemplo (modo demo)' }),
+    mk(1, '🔍 Visita técnica · Cliente demo · Juriquilla', 'Ecokin', '#c2410c', 'visita'),
+    mk(2, '🔬 Mantenimiento · Cliente demo · Centro', 'SAYCE', '#6b21a8', 'mantenimiento'),
+    mk(3, '⚡ Garantía · Cliente demo · Centro', 'Paco', '#1d6f42', 'garantia'),
+    { id: 'demo-j', titulo: '🗓 Junta Semanal SYNTRA', inicio: new Date(Date.now() + 864e5).toISOString().slice(0, 11) + '23:00:00.000Z',
+      fin: new Date(Date.now() + 864e5).toISOString().slice(0, 11) + '23:30:00.000Z', todoDia: false, lugar: '', descripcion: '',
+      calendario: 'Operaciones', color: '#0066cc', tipo: 'junta' },
+  ];
+}
+
+async function cargar(forzar) {
+  const centro = ymd(anio, mesIdx, 15);
+  const desde = sumarDias(centro, -75), hasta = sumarDias(centro, 105);
+  if (!forzar && cargado && rango && desde >= rango.desde && hasta <= rango.hasta) return;
+  $('estado').textContent = 'Cargando agenda…';
+  errores = [];
+  try {
+    if (DEMO) {
+      eventos = demoEventos();
+    } else {
+      const r = await fetch(`/api/agenda?from=${desde}T00:00:00Z&to=${hasta}T00:00:00Z`);
+      if (!r.ok) throw new Error('El servidor respondió ' + r.status);
+      const j = await r.json();
+      eventos = j.eventos || [];
+      errores = j.errores || [];
+    }
+    rango = { desde, hasta };
+    cargado = true;
+    eventos.forEach(e => { colores[e.calendario] = e.color; });
+  } catch (err) {
+    eventos = [];
+    errores = [{ calendario: 'Agenda', error: err.message }];
+  }
+  pintar();
+}
+
+// ── Filtros ─────────────────────────────────────────────
+function visibles() {
+  return eventos.filter(e =>
+    (!filtroCal.size || filtroCal.has(e.calendario)) &&
+    (!filtroTipo.size || filtroTipo.has(e.tipo)));
+}
+function pintarFiltros() {
+  const cals = Object.keys(colores).sort();
+  $('f-cal').innerHTML = '<span class="lbl">Calendario</span>' + (cals.length ? cals.map(c => {
+    const on = filtroCal.has(c);
+    return `<button class="chip${on ? ' on' : ''}" data-cal="${esc(c)}" style="${on ? `background:${esc(colores[c])};border-color:${esc(colores[c])}` : `border-color:${esc(colores[c])}`}">${esc(c)}</button>`;
+  }).join('') : '<span style="font-size:12px;color:var(--suave)">—</span>');
+  const presentes = new Set(eventos.map(e => e.tipo));
+  $('f-tipo').innerHTML = '<span class="lbl">Tipo</span>' + Object.keys(TIPOS).filter(t => presentes.has(t) || filtroTipo.has(t)).map(t =>
+    `<button class="chip tipo${filtroTipo.has(t) ? ' on' : ''}" data-tipo="${t}">${TIPOS[t].emoji} ${TIPOS[t].nombre}</button>`).join('');
+}
+
+// ── Pintar ──────────────────────────────────────────────
+function pintar() {
+  $('mes').textContent = vista === 'mes' ? `${MESES[mesIdx]} ${anio}` : 'Próximos días';
+  $('v-mes').classList.toggle('on', vista === 'mes');
+  $('v-lista').classList.toggle('on', vista === 'lista');
+  pintarFiltros();
+
+  let msg = '';
+  if (DEMO) msg += '<div class="aviso">Modo demo: estos eventos son de ejemplo, no vienen de Google Calendar.</div>';
+  errores.forEach(e => { msg += `<div class="alerta"><b>${esc(e.calendario)}:</b> ${esc(e.error)}</div>`; });
+  $('mensajes').innerHTML = msg;
+
+  const ev = visibles();
+  $('estado').textContent = cargado ? `${ev.length} evento(s) con los filtros actuales · hora de México` : '';
+  vista === 'mes' ? pintarMes(ev) : pintarLista(ev);
+}
+
+function mapaPorDia(ev) {
+  const m = {};
+  ev.forEach(e => diasDe(e).forEach(d => { (m[d] = m[d] || []).push(e); }));
+  Object.values(m).forEach(a => a.sort((x, y) => (x.todoDia ? 0 : 1) - (y.todoDia ? 0 : 1) || x.inicio.localeCompare(y.inicio)));
+  return m;
+}
+
+function pintarMes(ev) {
+  const porDia = mapaPorDia(ev);
+  const primero = new Date(Date.UTC(anio, mesIdx, 1)).getUTCDay();
+  const offset = (primero + 6) % 7; // semana empieza en lunes
+  const hoy = hoyMX();
+  let html = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d => `<div class="dow">${d}</div>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const s = sumarDias(ymd(anio, mesIdx, 1), i - offset);
+    const [, m, d] = s.split('-').map(Number);
+    const lista = porDia[s] || [];
+    const mostrar = lista.slice(0, 3);
+    html += `<div class="dia${m - 1 !== mesIdx ? ' otro' : ''}${s === hoy ? ' hoy' : ''}" data-dia="${s}">
+      <div class="num">${d}</div>
+      ${mostrar.map(e => `<button class="ev" data-id="${esc(e.id)}" style="background:${esc(e.color)}" title="${esc(e.titulo)}">${esc(e.todoDia ? '' : hora(e.inicio) + ' ')}${esc(e.titulo)}</button>`).join('')}
+      ${lista.length > 3 ? `<div class="mas">+${lista.length - 3} más</div>` : ''}
+    </div>`;
+  }
+  $('contenido').innerHTML = `<div class="grid">${html}</div>`;
+}
+
+function pintarLista(ev, desdeDia) {
+  const inicio = desdeDia || hoyMX();
+  const porDia = mapaPorDia(ev);
+  const dias = Object.keys(porDia).filter(d => d >= inicio).sort().slice(0, 45);
+  if (!dias.length) { $('contenido').innerHTML = '<div class="vacio">Sin eventos próximos con estos filtros</div>'; return; }
+  $('contenido').innerHTML = dias.map(d => `
+    <div class="grupo${d === hoyMX() ? ' hoy' : ''}"><h3>${esc(etiquetaDia(d))}</h3>
+    ${porDia[d].map(e => `<button class="item" data-id="${esc(e.id)}" style="border-left-color:${esc(e.color)}">
+      <div class="t">${esc(e.titulo)}</div>
+      <div class="m"><span>🕐 ${esc(cuando(e))}</span>${e.lugar ? `<span>📍 ${esc(e.lugar)}</span>` : ''}<span style="color:${esc(e.color)};font-weight:500">${esc(e.calendario)}</span></div>
+    </button>`).join('')}</div>`).join('');
+}
+
+// ── Detalle ─────────────────────────────────────────────
+function abrirDetalle(id) {
+  const e = eventos.find(x => x.id === id);
+  if (!e) return;
+  const t = TIPOS[e.tipo] || TIPOS.otro;
+  const dias = diasDe(e);
+  const fecha = dias.length > 1 ? `${etiquetaDia(dias[0])} → ${etiquetaDia(dias[dias.length - 1])}` : etiquetaDia(dias[0]);
+  $('modal').innerHTML = `
+    <span class="tag" style="background:${esc(e.color)}">${esc(e.calendario)}</span>
+    <h2>${esc(e.titulo)}</h2>
+    <div class="fila-d"><span>${t.emoji}</span><span>${esc(t.nombre)}</span></div>
+    <div class="fila-d"><span>📅</span><span>${esc(fecha)} · ${esc(cuando(e))}</span></div>
+    ${e.lugar ? `<div class="fila-d"><span>📍</span><span>${esc(e.lugar)}</span></div>` : ''}
+    ${e.descripcion ? `<div class="fila-d"><span>📝</span><span class="desc">${esc(e.descripcion)}</span></div>` : ''}
+    <div class="cerrar"><button class="btn" id="cerrar">Cerrar</button></div>`;
+  $('fondo').classList.add('abierto');
+  $('cerrar').onclick = cerrarDetalle;
+}
+function cerrarDetalle() { $('fondo').classList.remove('abierto'); }
+
+// ── Eventos de la interfaz ──────────────────────────────
+function cambiarMes(n) {
+  mesIdx += n;
+  if (mesIdx < 0) { mesIdx = 11; anio--; }
+  if (mesIdx > 11) { mesIdx = 0; anio++; }
+  pintar();
+  cargar();
+}
+$('prev').onclick = () => cambiarMes(-1);
+$('next').onclick = () => cambiarMes(1);
+$('hoy').onclick = () => { const h = hoyMX().split('-').map(Number); anio = h[0]; mesIdx = h[1] - 1; cargar(); pintar(); };
+$('v-mes').onclick = () => { vista = 'mes'; pintar(); };
+$('v-lista').onclick = () => { vista = 'lista'; pintar(); };
+$('recargar').onclick = () => cargar(true);
+$('fondo').onclick = (e) => { if (e.target.id === 'fondo') cerrarDetalle(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarDetalle(); });
+
+$('f-cal').onclick = (e) => {
+  const c = e.target.dataset && e.target.dataset.cal; if (!c) return;
+  filtroCal.has(c) ? filtroCal.delete(c) : filtroCal.add(c); pintar();
+};
+$('f-tipo').onclick = (e) => {
+  const t = e.target.dataset && e.target.dataset.tipo; if (!t) return;
+  filtroTipo.has(t) ? filtroTipo.delete(t) : filtroTipo.add(t); pintar();
+};
+$('contenido').onclick = (e) => {
+  const b = e.target.closest('[data-id]');
+  if (b) { e.stopPropagation(); abrirDetalle(b.dataset.id); return; }
+  const dia = e.target.closest('[data-dia]');
+  if (dia) { vista = 'lista'; pintar(); pintarLista(visibles(), dia.dataset.dia); $('mes').textContent = etiquetaDia(dia.dataset.dia); }
+};
+
+pintar();
+cargar();
+</script>
+</body>
+</html>

@@ -179,38 +179,125 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); c
 .loading-spinner { width: 24px; height: 24px; border: 2px solid var(--borde); border-top-color: var(--verde); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .hidden { display: none; }
+
+/* ── REDISEÑO ESTILO APPLE ── */
+.header{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;height:52px}
+.header-back{font-size:15px;color:var(--verde);text-decoration:none}
+.header-back:hover{opacity:.7}
+.header-logo{font-size:15px;letter-spacing:.32em}
+.header-right{justify-content:flex-end}
+.contenido{max-width:1100px;padding:0 32px 64px}
+.enc{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;padding:56px 0 28px}
+.enc h1{font-size:clamp(40px,6vw,56px);line-height:1.05;font-weight:600;letter-spacing:-.03em}
+.btn{border-radius:980px;min-height:44px;padding:0 24px;font-size:15px}
+.btn-secondary{background:#e8e8ed;border:0}
+.btn-secondary:hover{background:#dcdce1}
+.seg{display:inline-flex;gap:4px;background:#e8e8ed;border-radius:980px;padding:4px;margin-bottom:28px}
+.seg .tab{padding:0 20px;min-height:36px;display:flex;align-items:center;border:0;border-radius:980px;font-size:14px;color:var(--suave)}
+.seg .tab.active{background:#fff;color:var(--texto);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.mes-selector{background:transparent;border:0;padding:0;margin-bottom:28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mes-selector .btn{min-height:36px;padding:0 16px;font-size:14px}
+.mes-btn{width:36px;height:36px;border:0;background:#e8e8ed;font-size:18px;color:var(--texto)}
+.mes-actual{font-size:21px;font-weight:600;letter-spacing:-.02em;min-width:180px}
+.anio-nav{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.balance-card{background:#fff;color:var(--texto);border-radius:28px;padding:36px 40px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 12px 32px rgba(0,0,0,.05);flex-wrap:wrap;gap:24px}
+.balance-label{font-size:15px;letter-spacing:0;text-transform:none;color:var(--suave);font-weight:400}
+.balance-valor{font-size:clamp(44px,7vw,64px);font-weight:300;letter-spacing:-.04em}
+.balance-valor.positivo{color:var(--verde)}.balance-valor.negativo{color:var(--rojo)}
+.balance-item-label{font-size:13px;color:var(--suave);text-transform:none;letter-spacing:0}
+.balance-item-valor{font-size:24px;font-weight:300;letter-spacing:-.02em}
+.balance-item-valor.ing{color:var(--verde)}.balance-item-valor.egr{color:#48484a}
+.balance-right{gap:40px}
+.stats-row{background:transparent;border:0;border-radius:0;gap:16px;overflow:visible}
+.stat-card{border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.04);padding:22px 24px}
+.stat-card:hover{background:#fff}
+.stat-label{font-size:13px;letter-spacing:0;text-transform:none;font-weight:400}
+.stat-valor{font-size:28px;font-weight:300;letter-spacing:-.03em;color:var(--texto)!important}
+.movimientos-container{border:0;border-radius:28px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 12px 32px rgba(0,0,0,.05)}
+.mov-header{border-bottom:1px solid #e5e5ea;padding:24px 28px 16px}
+.mov-titulo{font-size:21px;font-weight:600;letter-spacing:-.02em}
+.filtro{border:0;border-radius:980px;padding:6px 14px;font-size:13px;background:#e8e8ed}
+.mov-item{padding:16px 28px;border-bottom:1px solid #f0f0f3}
+.mov-concepto{font-size:15px}
+.mov-categoria{font-size:13px}
+.mov-proyecto{background:transparent;padding:0;font-size:12px}
+.mov-monto{font-size:16px;font-weight:500}
+.mov-monto.egreso{color:#48484a}
+.mov-cuenta{background:transparent!important;padding:0;font-size:12px;color:var(--suave)!important;font-weight:400}
+.mov-factura{font-size:12px;font-weight:400}
+.factura-pendiente{color:#8a5a00}
+/* anual */
+.anual-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.kpi{background:#fff;border-radius:20px;padding:24px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.04)}
+.kpi-label{font-size:13px;color:var(--suave)}
+.kpi-valor{font-size:clamp(28px,4vw,40px);font-weight:300;letter-spacing:-.03em;margin-top:4px}
+.kpi-sub{font-size:13px;color:var(--suave);margin-top:6px}
+.grafica-card{background:#fff;border-radius:28px;padding:24px 28px 20px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 12px 32px rgba(0,0,0,.05);margin-bottom:20px}
+.grafica-cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.grafica-cab h3{font-size:21px;font-weight:600;letter-spacing:-.02em}
+.leyenda{display:flex;gap:16px;font-size:13px;color:var(--suave)}
+.leyenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.chart-scroll{overflow-x:auto}
+.anual-dos{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.anual-dos .grafica-card{margin-bottom:20px}
+.cat-fila{margin:14px 0}
+.cat-fila-top{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-bottom:6px}
+.cat-barra{height:8px;background:#f0f0f3;border-radius:4px;overflow:hidden}
+.cat-barra div{height:100%;border-radius:4px}
+.anual-container{border:0}
+.anual-table th{background:transparent;font-size:12px}
+.anual-table td{padding:12px 14px}
+.fila-sub td{color:var(--suave)}
+.fila-balance td{border-top:1px solid #d2d2d7}
+.anual-negativo{color:var(--rojo)}
+/* ventanas */
+.modal-overlay{align-items:center;padding:16px;background:rgba(0,0,0,.32)}
+.modal{border-radius:28px;max-width:600px;box-shadow:0 24px 80px rgba(0,0,0,.22)}
+.modal-header{padding:24px 28px 16px;border-bottom:0}
+.modal-titulo{font-size:24px;font-weight:600;letter-spacing:-.02em}
+.modal-close{width:32px;height:32px;background:#e8e8ed;font-size:13px}
+.modal-body{padding:8px 28px 24px}
+.modal-footer{padding:16px 28px 24px;border-top:0}
+.form-grid{gap:16px}
+.form-campo label{font-size:13px;font-weight:500}
+.form-campo input,.form-campo select,.form-campo textarea{min-height:44px;border:1px solid transparent;border-radius:12px;font-size:15px}
+.form-campo input:focus,.form-campo select:focus,.form-campo textarea:focus{border-color:var(--verde);box-shadow:0 0 0 3px rgba(29,111,66,.15)}
+.tipo-btn{border:0;border-radius:14px;background:#f5f5f7}
+.tipo-btn.selected-ingreso{background:#eaf4ee;color:var(--verde);box-shadow:inset 0 0 0 1.5px var(--verde)}
+.tipo-btn.selected-egreso{background:#ececf0;color:#1d1d1f;box-shadow:inset 0 0 0 1.5px #48484a}
+.det-campo{border-radius:16px;padding:16px}
+.det-label{font-size:13px;text-transform:none;letter-spacing:0}
+.det-valor{font-size:17px;font-weight:500}
+@media(max-width:700px){.anual-stats,.anual-dos{grid-template-columns:1fr}.stats-row{grid-template-columns:1fr 1fr!important}.mov-item{grid-template-columns:70px 1fr auto;padding:14px 18px}.mov-item>div:nth-child(3),.mov-item>div:nth-child(4){display:none}.contenido{padding:0 16px 48px}.header{padding:0 16px}.grafica-card,.balance-card{padding:24px 20px}.form-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 
 <div class="header">
-  <div class="header-left">
-    <div style='display:flex;align-items:center;gap:12px'><div class="header-logo">SYNTRA</div><div class="header-title">Finanzas</div></div>
-  </div>
-  <div class="header-right">
-    <span class="conn-status conn-loading" id="conn-status">● Conectando...</span>
-    <button class="btn btn-primary" onclick="abrirNuevoMovimiento()">+ Registrar movimiento</button>
-  </div>
-</div>
-
-<div class="tabs">
-  <div class="tab active" onclick="mostrarVista('dashboard', this)">📊 Dashboard</div>
-  <div class="tab" onclick="mostrarVista('movimientos', this)">📋 Movimientos</div>
-  <div class="tab" onclick="mostrarVista('resumen', this)">📈 Resumen</div>
-  <div class="tab" onclick="mostrarVista('anual', this)">📅 Anual</div>
-</div>
-
-<!-- MES SELECTOR -->
-<div class="mes-selector">
-  <button class="mes-btn" onclick="cambiarMes(-1)">‹</button>
-  <div class="mes-actual" id="mes-display"></div>
-  <button class="mes-btn" onclick="cambiarMes(1)">›</button>
-  <div class="mes-selector-right">
-    <button class="btn btn-secondary" style="font-size:11px" onclick="irAHoy()">Hoy</button>
-  </div>
+  <a class="header-back" href="syntra-hub.html">‹ Inicio</a>
+  <div class="header-logo">SYNTRA</div>
+  <div class="header-right"><span class="conn-status conn-loading" id="conn-status">● Conectando...</span></div>
 </div>
 
 <div class="contenido">
+  <div class="enc">
+    <h1>Finanzas</h1>
+    <button class="btn btn-primary" onclick="abrirNuevoMovimiento()">Registrar movimiento</button>
+  </div>
+  <div class="seg">
+    <div class="tab active" onclick="mostrarVista('dashboard', this)">General</div>
+    <div class="tab" onclick="mostrarVista('movimientos', this)">Movimientos</div>
+    <div class="tab" onclick="mostrarVista('anual', this)">Anual</div>
+    <!-- OCULTA (se restaura quitando el comentario): Resumen
+    <div class="tab" onclick="mostrarVista('resumen', this)">Resumen</div>
+    -->
+  </div>
+  <div class="mes-selector" id="mes-selector">
+    <button class="mes-btn" onclick="cambiarMes(-1)" aria-label="Mes anterior">‹</button>
+    <div class="mes-actual" id="mes-display"></div>
+    <button class="mes-btn" onclick="cambiarMes(1)" aria-label="Mes siguiente">›</button>
+    <button class="btn btn-secondary" onclick="irAHoy()">Hoy</button>
+  </div>
 
   <!-- DASHBOARD -->
   <div class="vista active" id="vista-dashboard">
@@ -261,8 +348,8 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); c
     <div class="modal-body">
       <!-- TIPO -->
       <div class="tipo-selector">
-        <div class="tipo-btn" id="btn-ingreso" onclick="setTipo('ingreso')">💚 Ingreso</div>
-        <div class="tipo-btn" id="btn-egreso" onclick="setTipo('egreso')">🔴 Egreso</div>
+        <div class="tipo-btn" id="btn-ingreso" onclick="setTipo('ingreso')">Ingreso</div>
+        <div class="tipo-btn" id="btn-egreso" onclick="setTipo('egreso')">Egreso</div>
       </div>
       <div class="form-grid">
         <div class="form-campo full">
@@ -310,7 +397,7 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); c
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="cerrarModal('modal-nuevo')">Cancelar</button>
-      <button class="btn btn-primary" onclick="guardarMovimiento()">💾 Guardar</button>
+      <button class="btn btn-primary" onclick="guardarMovimiento()">Guardar</button>
     </div>
   </div>
 </div>
@@ -469,10 +556,10 @@ function renderMovItem(m, limite = false) {
     <div class="mov-info">
       <div class="mov-concepto">${m.concepto}</div>
       <div class="mov-categoria">${getCatLabel(m.categoria)}</div>
-      ${proyNombre ? `<span class="mov-proyecto">🔗 ${proyNombre}</span>` : ''}
+      ${proyNombre ? `<span class="mov-proyecto">${proyNombre}</span>` : ''}
     </div>
     <div><span class="mov-cuenta cuenta-${m.cuenta||'syntra'}">${m.cuenta==='efectivo'?'Efectivo':'Syntra'}</span></div>
-    <div class="mov-factura ${m.tiene_factura==='si'?'factura-si':m.tiene_factura==='pendiente'?'factura-pendiente':'factura-no'}">${m.tiene_factura==='si'?'✓ Factura':m.tiene_factura==='pendiente'?'⏳ Factura':'—'}</div>
+    <div class="mov-factura ${m.tiene_factura==='si'?'factura-si':m.tiene_factura==='pendiente'?'factura-pendiente':'factura-no'}">${m.tiene_factura==='si'?'Con factura':m.tiene_factura==='pendiente'?'Factura pendiente':'—'}</div>
     <div class="mov-monto ${m.tipo}">${m.tipo==='ingreso'?'+':'-'}${fmt(m.monto)}</div>
   </div>`;
 }
@@ -559,105 +646,147 @@ function mostrarVista(vista, tab) {
   if (tab) tab.classList.add('active');
   if (vista === 'resumen') renderResumen();
   if (vista === 'anual') renderAnual();
+  document.getElementById('mes-selector').style.display = vista === 'anual' ? 'none' : 'flex';
+}
+
+let anioAnual = new Date().getFullYear();
+function cambiarAnio(d) { anioAnual += d; renderAnual(); }
+
+const fmtCorto = n => {
+  const a = Math.abs(n), s = n < 0 ? '-' : '';
+  if (a >= 1e6) return s + '$' + (a/1e6).toFixed(a>=1e7?0:1).replace(/\.0$/,'') + 'M';
+  if (a >= 1e3) return s + '$' + Math.round(a/1e3) + 'k';
+  return s + '$' + Math.round(a);
+};
+function escala(min, max, ticks = 4) {
+  const rango = Math.max(max - Math.min(min,0), 1);
+  const paso0 = rango / ticks, mag = Math.pow(10, Math.floor(Math.log10(paso0)));
+  const paso = [1,2,2.5,5,10].map(x=>x*mag).find(x => x >= paso0);
+  const lo = Math.min(0, Math.floor(min/paso)*paso), hi = Math.ceil(Math.max(max,0)/paso)*paso || paso;
+  const vals = []; for (let v = lo; v <= hi + 1e-9; v += paso) vals.push(v);
+  return { lo, hi, vals };
+}
+const SVG_W = 720, SVG_H = 270, ML = 52, MR = 12, MT = 12, MB = 28;
+
+function svgBarras(porMes, MESES) {
+  const max = Math.max(...porMes.map(m => Math.max(m.totalIngresos, m.totalEgresos)), 0);
+  if (max === 0) return '<div class="mov-empty">Sin datos este año</div>';
+  const sc = escala(0, max), pw = SVG_W-ML-MR, ph = SVG_H-MT-MB;
+  const y = v => MT + ph - (v - sc.lo) / (sc.hi - sc.lo) * ph;
+  const gw = pw / 12, bw = Math.min(16, gw*0.3);
+  const grid = sc.vals.map(v => `<line x1="${ML}" x2="${SVG_W-MR}" y1="${y(v)}" y2="${y(v)}" stroke="#e5e5ea"/><text x="${ML-8}" y="${y(v)+4}" text-anchor="end" fill="#6e6e73" font-size="11">${fmtCorto(v)}</text>`).join('');
+  const barra = (x, v, color, tip) => v > 0 ? `<path d="M${x},${y(0)} v${-(y(0)-y(v)-4 < 0 ? 0 : y(0)-y(v)-4)} a4,4 0 0 1 4,-4 h${bw-8} a4,4 0 0 1 4,4 v${(y(0)-y(v)-4 < 0 ? 0 : y(0)-y(v)-4)} z" fill="${color}"><title>${tip}</title></path>` : '';
+  const barras = porMes.map((m,i) => {
+    const cx = ML + gw*i + gw/2;
+    return barra(cx-bw-1, m.totalIngresos, '#1d6f42', `${MESES[i]} · Ingresos ${fmt(m.totalIngresos)}`) +
+           barra(cx+1, m.totalEgresos, '#48484a', `${MESES[i]} · Egresos ${fmt(m.totalEgresos)}`) +
+           `<text x="${cx}" y="${SVG_H-8}" text-anchor="middle" fill="#6e6e73" font-size="11">${MESES[i].substring(0,3)}</text>`;
+  }).join('');
+  return `<div class="chart-scroll"><svg viewBox="0 0 ${SVG_W} ${SVG_H}" role="img" aria-label="Ingresos y egresos por mes" style="width:100%;min-width:560px;height:auto;font-family:inherit">${grid}${barras}</svg></div>`;
+}
+
+function svgBalance(porMes, MESES) {
+  const ult = porMes.reduce((u,m,i) => m.tieneData ? i : u, -1);
+  if (ult < 0) return '<div class="mov-empty">Sin datos este año</div>';
+  let acum = 0; const serie = porMes.slice(0, ult+1).map(m => (acum += m.balance));
+  const sc = escala(Math.min(...serie, 0), Math.max(...serie, 0));
+  const pw = SVG_W-ML-MR-40, ph = SVG_H-MT-MB;
+  const x = i => ML + (ult === 0 ? pw/2 : pw * i / 11);
+  const y = v => MT + ph - (v - sc.lo) / (sc.hi - sc.lo) * ph;
+  const grid = sc.vals.map(v => `<line x1="${ML}" x2="${SVG_W-MR}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'#c7c7cc':'#e5e5ea'}"/><text x="${ML-8}" y="${y(v)+4}" text-anchor="end" fill="#6e6e73" font-size="11">${fmtCorto(v)}</text>`).join('');
+  const meses = MESES.map((m,i) => `<text x="${ML + pw*i/11}" y="${SVG_H-8}" text-anchor="middle" fill="#6e6e73" font-size="11">${m.substring(0,3)}</text>`).join('');
+  const linea = serie.map((v,i) => `${i?'L':'M'}${x(i)},${y(v)}`).join(' ');
+  const puntos = serie.map((v,i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="#fff" stroke="#0066cc" stroke-width="2"><title>${MESES[i]} · Acumulado ${fmt(v)}</title></circle>`).join('');
+  const fin = serie[serie.length-1];
+  const etiqueta = `<text x="${x(ult)}" y="${y(fin)-12}" text-anchor="${ult>9?'end':'middle'}" fill="#1d1d1f" font-size="12" font-weight="600">${fmtCorto(fin)}</text>`;
+  return `<div class="chart-scroll"><svg viewBox="0 0 ${SVG_W} ${SVG_H}" role="img" aria-label="Balance acumulado del año" style="width:100%;min-width:560px;height:auto;font-family:inherit">${grid}${meses}<path d="${linea}" fill="none" stroke="#0066cc" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${puntos}${etiqueta}</svg></div>`;
+}
+
+function barrasCategorias(data, tipo, cats, color) {
+  const movs = data.filter(m => m.tipo === tipo);
+  const filas = cats.map(c => ({ label: c.label, total: movs.filter(m => m.categoria === c.value).reduce((s,m)=>s+(m.monto||0),0) }));
+  const conocidas = new Set(cats.map(c=>c.value));
+  const otros = movs.filter(m => !conocidas.has(m.categoria)).reduce((s,m)=>s+(m.monto||0),0);
+  if (otros) filas.push({ label: 'Otras', total: otros });
+  const lista = filas.filter(f => f.total > 0).sort((a,b) => b.total - a.total);
+  if (!lista.length) return '<div class="mov-empty" style="padding:24px">Sin datos</div>';
+  const total = lista.reduce((s,f)=>s+f.total,0);
+  return lista.map(f => `<div class="cat-fila">
+    <div class="cat-fila-top"><span>${f.label}</span><span>${fmt(f.total)} <span style="color:var(--suave)">· ${Math.round(f.total/total*100)}%</span></span></div>
+    <div class="cat-barra"><div style="width:${Math.max(2, f.total/lista[0].total*100)}%;background:${color}"></div></div>
+  </div>`).join('');
 }
 
 async function renderAnual() {
-  const anioActual = new Date().getFullYear();
+  const anio = anioAnual;
   const el = document.getElementById('anual-contenido');
   el.innerHTML = '<div class="loading"><div class="loading-spinner"></div>Cargando resumen anual...</div>';
-
-  const { data, error } = await db
-    .from('movimientos')
-    .select('*')
-    .gte('fecha', `${anioActual}-01-01`)
-    .lte('fecha', `${anioActual}-12-31`);
-
+  const { data, error } = await db.from('movimientos').select('*').gte('fecha', `${anio}-01-01`).lte('fecha', `${anio}-12-31`);
   if (error) { el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--suave)">Error al cargar datos</div>'; return; }
-
+  const datos = data || [];
   const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-  const mesActualNum = new Date().getMonth();
+  const hoy = new Date();
+  const mesActualNum = hoy.getFullYear() === anio ? hoy.getMonth() : -1;
 
-  // Agrupar por mes
   const porMes = Array.from({length: 12}, (_, i) => {
-    const movs = (data || []).filter(m => new Date(m.fecha + 'T12:00:00').getMonth() === i);
-    const gastosFijos = movs.filter(m => m.tipo === 'egreso' && m.categoria === 'gasto-fijo').reduce((s,m) => s + (m.monto||0), 0);
-    const gastosVariables = movs.filter(m => m.tipo === 'egreso' && m.categoria !== 'gasto-fijo').reduce((s,m) => s + (m.monto||0), 0);
-    const ingresosBanco = movs.filter(m => m.tipo === 'ingreso' && m.cuenta === 'syntra').reduce((s,m) => s + (m.monto||0), 0);
-    const ingresosEfectivo = movs.filter(m => m.tipo === 'ingreso' && m.cuenta === 'efectivo').reduce((s,m) => s + (m.monto||0), 0);
-    const totalIngresos = ingresosBanco + ingresosEfectivo;
-    const totalEgresos = gastosFijos + gastosVariables;
-    const balance = totalIngresos - totalEgresos;
-    return { gastosFijos, gastosVariables, ingresosBanco, ingresosEfectivo, totalIngresos, totalEgresos, balance, tieneData: movs.length > 0 };
+    const movs = datos.filter(m => new Date(m.fecha + 'T12:00:00').getMonth() === i);
+    const sum = f => movs.filter(f).reduce((s,m) => s + (m.monto||0), 0);
+    const gastosFijos = sum(m => m.tipo === 'egreso' && m.categoria === 'gasto-fijo');
+    const gastosVariables = sum(m => m.tipo === 'egreso' && m.categoria !== 'gasto-fijo');
+    const ingresosBanco = sum(m => m.tipo === 'ingreso' && m.cuenta !== 'efectivo');
+    const ingresosEfectivo = sum(m => m.tipo === 'ingreso' && m.cuenta === 'efectivo');
+    const totalIngresos = ingresosBanco + ingresosEfectivo, totalEgresos = gastosFijos + gastosVariables;
+    return { gastosFijos, gastosVariables, ingresosBanco, ingresosEfectivo, totalIngresos, totalEgresos, balance: totalIngresos - totalEgresos, tieneData: movs.length > 0 };
   });
-
-  const totales = {
-    gastosFijos: porMes.reduce((s,m) => s + m.gastosFijos, 0),
-    gastosVariables: porMes.reduce((s,m) => s + m.gastosVariables, 0),
-    ingresosBanco: porMes.reduce((s,m) => s + m.ingresosBanco, 0),
-    ingresosEfectivo: porMes.reduce((s,m) => s + m.ingresosEfectivo, 0),
-    totalIngresos: porMes.reduce((s,m) => s + m.totalIngresos, 0),
-    totalEgresos: porMes.reduce((s,m) => s + m.totalEgresos, 0),
-    balance: porMes.reduce((s,m) => s + m.balance, 0),
-  };
-
+  const tot = k => porMes.reduce((s,m) => s + m[k], 0);
+  const totales = { gastosFijos: tot('gastosFijos'), gastosVariables: tot('gastosVariables'), ingresosBanco: tot('ingresosBanco'), ingresosEfectivo: tot('ingresosEfectivo'), totalIngresos: tot('totalIngresos'), totalEgresos: tot('totalEgresos'), balance: tot('balance') };
   const mesesConData = porMes.filter(m => m.tieneData).length;
-
   const fmtC = n => n === 0 ? '—' : fmt(n);
   const fmtBal = n => n === 0 ? '—' : `<span class="${n >= 0 ? 'anual-positivo' : 'anual-negativo'}">${fmt(n)}</span>`;
-
   const filas = [
-    { label: '💰 Ingresos totales', key: 'totalIngresos', color: 'var(--verde)' },
-    { label: '&nbsp;&nbsp;└ Banco (Syntra)', key: 'ingresosBanco', color: '' },
-    { label: '&nbsp;&nbsp;└ Efectivo', key: 'ingresosEfectivo', color: '' },
-    { label: '💸 Egresos totales', key: 'totalEgresos', color: 'var(--rojo)' },
-    { label: '&nbsp;&nbsp;└ Gastos fijos', key: 'gastosFijos', color: '' },
-    { label: '&nbsp;&nbsp;└ Gastos variables', key: 'gastosVariables', color: '' },
+    { label: 'Ingresos totales', key: 'totalIngresos', fuerte: true },
+    { label: 'Banco (Syntra)', key: 'ingresosBanco', sub: true },
+    { label: 'Efectivo', key: 'ingresosEfectivo', sub: true },
+    { label: 'Egresos totales', key: 'totalEgresos', fuerte: true },
+    { label: 'Gastos fijos', key: 'gastosFijos', sub: true },
+    { label: 'Gastos variables', key: 'gastosVariables', sub: true },
   ];
+  const margen = totales.totalIngresos > 0 ? Math.round(totales.balance / totales.totalIngresos * 100) : null;
+  const promFijo = mesesConData ? totales.gastosFijos / mesesConData : 0;
 
   el.innerHTML = `
-    <div class="anual-stats">
-      <div class="stat-card stat-verde">
-        <div class="stat-label">Ingresos ${anioActual}</div>
-        <div class="stat-valor" style="font-size:18px">${fmt(totales.totalIngresos)}</div>
-        <div class="stat-sub">${mesesConData} meses registrados</div>
-      </div>
-      <div class="stat-card stat-rojo">
-        <div class="stat-label">Egresos ${anioActual}</div>
-        <div class="stat-valor" style="font-size:18px">${fmt(totales.totalEgresos)}</div>
-        <div class="stat-sub">Fijos + Variables</div>
-      </div>
-      <div class="stat-card ${totales.balance >= 0 ? 'stat-verde' : 'stat-rojo'}">
-        <div class="stat-label">Balance ${anioActual}</div>
-        <div class="stat-valor" style="font-size:18px;color:${totales.balance >= 0 ? 'var(--verde)' : 'var(--rojo)'}">${fmt(totales.balance)}</div>
-        <div class="stat-sub">${totales.balance >= 0 ? 'Positivo ✓' : 'Negativo ⚠️'}</div>
-      </div>
+    <div class="anio-nav">
+      <button class="mes-btn" onclick="cambiarAnio(-1)" aria-label="Año anterior">‹</button>
+      <div class="mes-actual" style="min-width:90px">${anio}</div>
+      <button class="mes-btn" onclick="cambiarAnio(1)" aria-label="Año siguiente">›</button>
     </div>
-    <div class="anual-container">
-      <div style="padding:16px 20px;border-bottom:1px solid var(--gris-med);font-weight:700;font-size:15px">Resultados anuales ${anioActual}</div>
+    <div class="anual-stats">
+      <div class="kpi"><div class="kpi-label">Ingresos</div><div class="kpi-valor">${fmt(totales.totalIngresos)}</div><div class="kpi-sub">${mesesConData} ${mesesConData===1?'mes registrado':'meses registrados'}</div></div>
+      <div class="kpi"><div class="kpi-label">Egresos</div><div class="kpi-valor">${fmt(totales.totalEgresos)}</div><div class="kpi-sub">Gasto fijo promedio ${fmt(promFijo)} al mes</div></div>
+      <div class="kpi"><div class="kpi-label">Balance</div><div class="kpi-valor" style="color:${totales.balance >= 0 ? 'var(--verde)' : 'var(--rojo)'}">${fmt(totales.balance)}</div><div class="kpi-sub">${margen===null?'Sin ingresos':'Margen '+margen+'% de lo ingresado'}</div></div>
+    </div>
+    <div class="grafica-card">
+      <div class="grafica-cab"><h3>Ingresos y egresos por mes</h3>
+        <div class="leyenda"><span><i style="background:#1d6f42"></i>Ingresos</span><span><i style="background:#48484a"></i>Egresos</span></div></div>
+      ${svgBarras(porMes, MESES)}
+    </div>
+    <div class="grafica-card">
+      <div class="grafica-cab"><h3>Balance acumulado</h3>
+        <div class="leyenda"><span><i style="background:#0066cc"></i>Suma de balances mensuales</span></div></div>
+      ${svgBalance(porMes, MESES)}
+    </div>
+    <div class="anual-dos">
+      <div class="grafica-card"><div class="grafica-cab"><h3>De dónde entra</h3></div>${barrasCategorias(datos,'ingreso',CATEGORIAS_INGRESO,'#1d6f42')}</div>
+      <div class="grafica-card"><div class="grafica-cab"><h3>A dónde sale</h3></div>${barrasCategorias(datos,'egreso',CATEGORIAS_EGRESO,'#48484a')}</div>
+    </div>
+    <div class="grafica-card" style="padding:0;overflow:hidden">
+      <div class="grafica-cab" style="padding:24px 28px 8px"><h3>Detalle por mes</h3></div>
       <div style="overflow-x:auto">
         <table class="anual-table">
-          <thead>
-            <tr>
-              <th>Concepto</th>
-              ${MESES.map((m, i) => `<th style="color:${i === mesActualNum ? 'var(--verde)' : ''}">${m.substring(0,3)}</th>`).join('')}
-              <th style="color:var(--negro)">Total</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Concepto</th>${MESES.map((m,i) => `<th style="color:${i === mesActualNum ? 'var(--verde)' : ''}">${m.substring(0,3)}</th>`).join('')}<th>Total</th></tr></thead>
           <tbody>
-            ${filas.map(f => `
-              <tr>
-                <td style="color:${f.color||'inherit'}">${f.label}</td>
-                ${porMes.map(m => `<td style="color:${f.color||'inherit'}">${fmtC(m[f.key])}</td>`).join('')}
-                <td style="font-weight:700;color:${f.color||'inherit'}">${fmtC(totales[f.key])}</td>
-              </tr>`).join('')}
-            <tr>
-              <td colspan="${14}" style="padding:0;border-bottom:2px solid var(--gris-med)"></td>
-            </tr>
-            <tr>
-              <td style="font-weight:700">📊 Balance mensual</td>
-              ${porMes.map(m => `<td>${fmtBal(m.balance)}</td>`).join('')}
-              <td>${fmtBal(totales.balance)}</td>
-            </tr>
+            ${filas.map(f => `<tr class="${f.sub?'fila-sub':''}"><td style="${f.sub?'padding-left:28px;':''}${f.fuerte?'font-weight:600':''}">${f.label}</td>${porMes.map(m => `<td>${fmtC(m[f.key])}</td>`).join('')}<td style="font-weight:600">${fmtC(totales[f.key])}</td></tr>`).join('')}
+            <tr class="fila-balance"><td style="font-weight:600">Balance mensual</td>${porMes.map(m => `<td>${fmtBal(m.balance)}</td>`).join('')}<td>${fmtBal(totales.balance)}</td></tr>
           </tbody>
         </table>
       </div>
@@ -735,13 +864,13 @@ function verDetalle(id) {
   document.getElementById('det-titulo').textContent = m.concepto;
   document.getElementById('det-body').innerHTML = `
     <div class="det-grid">
-      <div class="det-campo"><div class="det-label">Tipo</div><div class="det-valor" style="color:${m.tipo==='ingreso'?'var(--verde)':'var(--rojo)'};font-weight:600">${m.tipo==='ingreso'?'💚 Ingreso':'🔴 Egreso'}</div></div>
+      <div class="det-campo"><div class="det-label">Tipo</div><div class="det-valor" style="color:${m.tipo==='ingreso'?'var(--verde)':'var(--rojo)'};font-weight:600">${m.tipo==='ingreso'?'Ingreso':'Egreso'}</div></div>
       <div class="det-campo"><div class="det-label">Monto</div><div class="det-valor" style="font-weight:700;color:${m.tipo==='ingreso'?'var(--verde)':'var(--rojo)'}">${m.tipo==='ingreso'?'+':'-'}${fmt(m.monto)}</div></div>
       <div class="det-campo"><div class="det-label">Categoría</div><div class="det-valor">${getCatLabel(m.categoria)}</div></div>
       <div class="det-campo"><div class="det-label">Fecha</div><div class="det-valor">${fmtFecha(m.fecha)}</div></div>
       <div class="det-campo"><div class="det-label">Cuenta</div><div class="det-valor">${m.cuenta==='efectivo'?'Efectivo':'Syntra (Banco)'}</div></div>
       <div class="det-campo"><div class="det-label">Factura</div><div class="det-valor">${m.tiene_factura==='si'?'✓ Con factura':m.tiene_factura==='pendiente'?'⏳ Pendiente':'Sin factura'}</div></div>
-      ${proyNombre ? `<div class="det-campo" style="grid-column:1/-1"><div class="det-label">Proyecto</div><div class="det-valor">🔗 ${proyNombre}</div></div>` : ''}
+      ${proyNombre ? `<div class="det-campo" style="grid-column:1/-1"><div class="det-label">Proyecto</div><div class="det-valor">${proyNombre}</div></div>` : ''}
       ${m.notas ? `<div class="det-campo" style="grid-column:1/-1"><div class="det-label">Notas</div><div class="det-valor">${m.notas}</div></div>` : ''}
     </div>`;
   document.getElementById('det-footer').innerHTML = `
@@ -793,7 +922,7 @@ function editarMovimiento(id) {
   document.getElementById('det-footer').innerHTML = `
     <button class="btn btn-secondary" onclick="verDetalle(${id})">← Cancelar</button>
     <div style="flex:1"></div>
-    <button class="btn btn-primary" onclick="guardarEdicionMovimiento(${id})">💾 Guardar</button>`;
+    <button class="btn btn-primary" onclick="guardarEdicionMovimiento(${id})">Guardar</button>`;
 }
 
 async function guardarEdicionMovimiento(id) {

@@ -284,7 +284,7 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); c
 .fac-fija{padding:10px 12px;border-radius:12px;background:var(--bg);font-size:15px;min-height:44px;display:flex;align-items:center}
 .fac-nota{font-size:12px;color:var(--suave);margin-top:4px;line-height:1.4}
 .fac-nota.aviso{color:var(--rojo)}
-.fac-pagos{font-size:13px;font-weight:500;color:var(--verde);margin-top:6px}
+.fac-pagos{font-size:14px;line-height:1.5;margin-top:8px;padding:12px 14px;border-radius:10px;background:var(--bg);color:var(--texto)}
 .fac-tabla{width:100%;border-collapse:collapse;font-size:14px}
 .fac-tabla th{text-align:left;font-size:12px;font-weight:500;color:var(--suave);padding:10px 16px;border-bottom:1px solid var(--borde);white-space:nowrap}
 .fac-tabla td{padding:12px 16px;border-bottom:1px solid var(--borde);vertical-align:middle}
@@ -407,7 +407,7 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); c
         </div>
         <div class="form-campo">
           <label>Categoría *</label>
-          <select id="nm-categoria" onchange="actualizarFormMov()"></select>
+          <select id="nm-categoria" onchange="actualizarFormMov('cat')"></select>
         </div>
         <div class="form-campo">
           <label>Monto ($) *</label>
@@ -592,36 +592,67 @@ function proyectoElegido() {
   return id ? proyectos.find(p => p.id === id) : null;
 }
 
+// Número del siguiente pago: de contado "Pago N de 3"; financiado "Enganche" o "Mensualidad N".
+function siguientePago(p) {
+  const c = pagosDe(p).cuenta;
+  if (p.financiado === true) return c === 0 ? 'Enganche' : 'Mensualidad ' + c;
+  return c >= 3 ? `Pago adicional (${c + 1})` : `Pago ${c + 1} de 3`;
+}
+
 // Ajusta el formulario según tipo, categoría y proyecto.
-function actualizarFormMov() {
+// En ingresos la factura no se elige: sale del proyecto. En egresos se queda el selector.
+let conceptoAuto = '';
+function actualizarFormMov(origen) {
   const esIngreso = tipoSeleccionado === 'ingreso';
-  const cat = document.getElementById('nm-categoria').value;
+  const catSel = document.getElementById('nm-categoria');
+  let p = esIngreso ? proyectoElegido() : null;
+  // Al elegir un proyecto, la categoría sigue al proyecto: financiado = mensualidad.
+  // Si cambian la categoría y ya no cuadra con el proyecto, se limpia el proyecto.
+  if (p && esCatPago(catSel.value)) {
+    const debe = p.financiado === true ? 'pago-financiado' : 'pago-cliente';
+    if (catSel.value !== debe) {
+      if (origen === 'cat') { document.getElementById('nm-proyecto').value = ''; p = null; }
+      else catSel.value = debe;
+    }
+  }
+  const cat = catSel.value;
   const pago = esIngreso && esCatPago(cat);
-  const p = pago ? proyectoElegido() : null;
-  const conColumna = p ? ('requiere_factura' in p) : false;
+  if (!pago) p = null;
   document.getElementById('campo-proyecto').style.display = pago ? '' : 'none';
-  document.getElementById('campo-factura').style.display = (pago && conColumna) ? 'none' : '';
-  document.getElementById('campo-factura-proy').style.display = (pago && conColumna) ? '' : 'none';
+  document.getElementById('campo-factura').style.display = esIngreso ? 'none' : '';
+  document.getElementById('campo-factura-proy').style.display = esIngreso ? '' : 'none';
+  const facFija = document.getElementById('nm-factura-proy');
   const nota = document.getElementById('nm-factura-nota');
   const info = document.getElementById('nm-pagos-info');
-  nota.textContent = ''; nota.className = 'fac-nota'; info.textContent = '';
-  if (!pago) return;
-  if (!p) { document.getElementById('nm-factura-proy').textContent = '—'; return; }
-  if (conColumna) {
-    const rf = p.requiere_factura;
-    document.getElementById('nm-factura-proy').textContent = rf === true ? 'Sí lleva' : rf === false ? 'No lleva' : 'Por definir';
-    if (rf == null) { nota.textContent = 'El cliente aún no decide. El pago se guarda, pero el proyecto no pasa a Instalación hasta que se decida.'; nota.className = 'fac-nota aviso'; }
-    else nota.textContent = 'Se llena sola con lo que se acordó con el cliente; no se elige en cada pago.';
+  nota.textContent = ''; nota.className = 'fac-nota'; info.innerHTML = ''; info.style.display = 'none';
+  const conc = document.getElementById('nm-concepto');
+  if ((!pago || !p) && conceptoAuto && conc.value === conceptoAuto) { conc.value = ''; conceptoAuto = ''; }
+  if (!esIngreso) return;
+  if (!pago) { facFija.textContent = 'Sin factura'; return; }
+  if (!p) {
+    facFija.textContent = 'Primero elige el proyecto';
+    nota.textContent = 'Se llena sola con lo que se acordó con el cliente.';
+    if (cat === 'pago-financiado' && !proyectos.some(x => x.financiado === true)) {
+      info.style.display = '';
+      info.innerHTML = '<b>No hay proyectos marcados como financiados.</b> Márcalo en Proyectos › Editar › ¿Financiado? y aquí aparece en "En financiamiento".';
+    }
+    return;
   }
+  const rf = ('requiere_factura' in p) ? p.requiere_factura : null;
+  facFija.textContent = rf === true ? 'Sí lleva' : rf === false ? 'No lleva' : 'Por definir';
+  if (rf == null) { nota.textContent = 'El cliente aún no decide. El pago se guarda, pero el proyecto no pasa a Instalación hasta que se decida.'; nota.className = 'fac-nota aviso'; }
+  else nota.textContent = 'Se llena sola con lo que se acordó con el cliente; no se elige en cada pago.';
   const monto = parseFloat(document.getElementById('nm-monto').value) || 0;
-  const n = pagosDe(p).cuenta + 1;
   const queda = saldoProy(p) - monto;
+  const sig = siguientePago(p);
+  info.style.display = '';
   if (p.financiado === true) {
-    info.textContent = `Proyecto financiado, mensualidad ${n}. ` + (queda > 0 ? `Quedan ${fmt(queda)} de ${fmt(p.monto)}.` : 'Con este pago queda liquidado.');
+    info.innerHTML = `<b>Proyecto financiado, ${sig.toLowerCase()}.</b> ` + (queda > 0 ? `Quedan ${fmt(queda)} de ${fmt(p.monto)}.` : 'Con este pago queda liquidado.') + ' No se retiene nada por pagos pendientes.';
   } else {
-    info.textContent = (n > 3 ? `Pago adicional (${n}), ya hubo 3 pagos. ` : `Pago ${n} de 3. `) +
-      (queda > 0 ? `Con este pago faltarían ${fmt(queda)} de ${fmt(p.monto)}.` : queda === 0 ? 'Con este pago queda pagado completo.' : `Este pago pasa del total por ${fmt(-queda)}.`);
+    info.innerHTML = `<b>${sig}.</b> ` + (queda > 0 ? `Con este pago faltarían ${fmt(queda)} de ${fmt(p.monto)}.` : queda === 0 ? 'Con este pago queda pagado completo.' : `Este pago pasa del total por ${fmt(-queda)}.`);
   }
+  // Concepto sugerido, solo si está vacío o lo puso el formulario
+  if (!conc.value.trim() || conc.value === conceptoAuto) { conceptoAuto = `${sig} · ${nombreProy(p)}`; conc.value = conceptoAuto; }
 }
 
 function getCatLabel(value) {
@@ -936,6 +967,7 @@ async function abrirNuevoMovimiento() {
   document.getElementById('nm-fecha').value = new Date().toISOString().split('T')[0];
   ['nm-concepto','nm-monto','nm-notas'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('nm-proyecto').value = '';
+  conceptoAuto = '';
   actualizarFormMov();
   document.getElementById('modal-nuevo').classList.add('open');
 }
@@ -950,8 +982,8 @@ async function guardarMovimiento() {
   const proyId = esPago ? document.getElementById('nm-proyecto').value : '';
   const proySel = esPago ? proyectoElegido() : null;
   if (esPago && !proySel) { showToast('Elige el proyecto del pago', 'error'); return; }
-  let tieneFactura = document.getElementById('nm-factura').value;
-  if (proySel && ('requiere_factura' in proySel)) tieneFactura = proySel.requiere_factura === false ? 'no' : 'pendiente';
+  let tieneFactura = tipoSeleccionado === 'ingreso' ? 'no' : document.getElementById('nm-factura').value;
+  if (proySel) tieneFactura = proySel.requiere_factura === false ? 'no' : 'pendiente';
   if (proySel && proySel.financiado !== true) {
     const n = pagosDe(proySel).cuenta + 1;
     const queda = saldoProy(proySel) - monto;
@@ -1164,7 +1196,7 @@ function renderFacturacion() {
       return `<tr class="fila" onclick="verFacProyecto(${p.id})">
         <td style="font-weight:500">${escH(nombreProy(p))}</td>
         <td>${ETAPAS_FIN[p.etapa] || '—'}</td>
-        <td>${p.financiado === true ? n : n + ' de 3'}</td>
+        <td>${p.financiado === true ? (n ? 'Enganche' + (n > 1 ? ` + ${n - 1} ${n - 1 === 1 ? 'mensualidad' : 'mensualidades'}` : '') : '—') : n + ' de 3'}</td>
         <td>${fmt(p.cobrado)} / ${fmt(p.monto)}</td>
         <td>${facturaTxtFin(p)}</td>
         <td>${pfTxt}</td>
@@ -1189,7 +1221,8 @@ function verFacProyecto(id) {
   else facHtml = `<div style="display:flex;gap:8px;align-items:center"><span>${p.requiere_factura ? 'Sí lleva' : 'No lleva'}</span><div style="flex:1"></div>
       <button class="btn btn-secondary" onclick="fijarFactura(${id}, ${!p.requiere_factura}, true)">Cambiar</button></div>
       <div class="fac-nota">Fija para todo el proyecto.</div>`;
-  const filaPago = (num, fecha, monto, extra) => `<div class="fac-pago"><span style="width:70px;color:var(--suave)">Pago ${num}</span><span style="width:70px">${fecha}</span><span style="font-weight:500">${fmt(monto)}</span><div style="flex:1"></div>${extra}</div>`;
+  const etiqueta = num => p.financiado === true ? (num === 1 ? 'Enganche' : 'Mensualidad ' + (num - 1)) : 'Pago ' + num;
+  const filaPago = (num, fecha, monto, extra) => `<div class="fac-pago"><span style="width:110px;color:var(--suave)">${etiqueta(num)}</span><span style="width:70px">${fecha}</span><span style="font-weight:500">${fmt(monto)}</span><div style="flex:1"></div>${extra}</div>`;
   let num = 0;
   let pagosHtml = '';
   if (anticipo) { num++; pagosHtml += filaPago(num, 'Alta', anticipo, p.requiere_factura === true ? '<span class="fac-nota">Anticipo del alta, sin movimiento en Finanzas</span>' : ''); }

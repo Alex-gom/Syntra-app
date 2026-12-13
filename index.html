@@ -488,7 +488,6 @@ td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
             <option value="">Seleccionar…</option>
             <option value="si">Sí</option>
             <option value="no">No</option>
-            <option value="pendiente">El cliente aún no decide</option>
           </select>
         </div>
         <div class="form-campo" id="np-financiado-campo"><label>¿Financiado? *</label>
@@ -1508,7 +1507,7 @@ async function agregarProyecto() {
     paneles: parseInt(document.getElementById('np-paneles').value)||0,
     inversor: inversorFinal,
     vendedor: document.getElementById('np-vendedor').value,
-    requiere_factura: factura === 'pendiente' ? null : factura === 'si',
+    requiere_factura: factura === 'si',
     financiado: financiado === 'si',
     levantamiento_tecnico: document.getElementById('np-levantamiento').value === 'si',
     cfe: document.getElementById('np-cfe').value,

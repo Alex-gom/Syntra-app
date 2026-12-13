@@ -280,6 +280,25 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); c
 .btn-texto-rojo:hover{background:#fbeceb}
 #modal-detalle .modal-footer{align-items:center}
 @media(max-width:700px){.anual-stats,.anual-dos{grid-template-columns:1fr}.stats-row{grid-template-columns:1fr 1fr!important}.mov-item{grid-template-columns:70px 1fr auto;padding:14px 18px}.mov-item>div:nth-child(3),.mov-item>div:nth-child(4){display:none}.contenido{padding:0 16px 48px}.header{padding:0 16px}.grafica-card,.balance-card{padding:24px 20px}.form-grid{grid-template-columns:1fr}}
+/* Facturación pendiente */
+.fac-fija{padding:10px 12px;border-radius:12px;background:var(--bg);font-size:15px;min-height:44px;display:flex;align-items:center}
+.fac-nota{font-size:12px;color:var(--suave);margin-top:4px;line-height:1.4}
+.fac-nota.aviso{color:var(--rojo)}
+.fac-pagos{font-size:13px;font-weight:500;color:var(--verde);margin-top:6px}
+.fac-tabla{width:100%;border-collapse:collapse;font-size:14px}
+.fac-tabla th{text-align:left;font-size:12px;font-weight:500;color:var(--suave);padding:10px 16px;border-bottom:1px solid var(--borde);white-space:nowrap}
+.fac-tabla td{padding:12px 16px;border-bottom:1px solid var(--borde);vertical-align:middle}
+.fac-tabla tr.fila{cursor:pointer}
+.fac-tabla tr.fila:hover td{background:var(--bg)}
+.fac-chip{display:inline-block;font-size:12px;font-weight:500;padding:3px 9px;border-radius:980px;background:var(--bg);color:var(--suave);white-space:nowrap}
+.fac-chip.rojo{background:var(--rojo-claro);color:var(--rojo)}
+.fac-chip.verde{background:var(--verde-claro);color:var(--verde)}
+.fac-chip.azul{background:#e8f0fb;color:var(--azul)}
+.fac-chip.sol{background:#fff4d6;color:#8B5E00}
+.fac-sec{margin:14px 0 6px;font-size:13px;font-weight:600}
+.fac-pago{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--borde);font-size:14px}
+.fac-pago:last-child{border-bottom:0}
+.fac-vacio{padding:32px;text-align:center;color:var(--suave);font-size:14px}
 </style>
 </head>
 <body>
@@ -299,6 +318,7 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); c
     <div class="tab active" onclick="mostrarVista('dashboard', this)">General</div>
     <div class="tab" onclick="mostrarVista('movimientos', this)">Movimientos</div>
     <div class="tab" onclick="mostrarVista('anual', this)">Anual</div>
+    <div class="tab" onclick="mostrarVista('facturacion', this)">Facturación pendiente</div>
     <!-- OCULTA (se restaura quitando el comentario): Resumen
     <div class="tab" onclick="mostrarVista('resumen', this)">Resumen</div>
     -->
@@ -347,6 +367,24 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); c
     <div id="anual-contenido"></div>
   </div>
 
+  <!-- FACTURACIÓN PENDIENTE -->
+  <div class="vista" id="vista-facturacion">
+    <div class="movimientos-container">
+      <div class="mov-header">
+        <div class="mov-titulo">Facturación pendiente</div>
+        <div class="mov-filtros" id="fac-filtros">
+          <div class="filtro active" onclick="filtrarFac('todos', this)">Todos</div>
+          <div class="filtro" onclick="filtrarFac('retenidos', this)">Retenidos</div>
+          <div class="filtro" onclick="filtrarFac('por-facturar', this)">Con pagos por facturar</div>
+          <div class="filtro" onclick="filtrarFac('por-definir', this)">Factura por definir</div>
+          <div class="filtro" onclick="filtrarFac('financiados', this)">Financiados</div>
+        </div>
+      </div>
+      <div id="fac-contenido"><div class="fac-vacio">Cargando…</div></div>
+    </div>
+    <div style="margin-top:12px;text-align:right"><button class="btn btn-secondary" onclick="exportarFacturacion()">Descargar pagos por facturar (CSV)</button></div>
+  </div>
+
 </div>
 
 <!-- MODAL NUEVO MOVIMIENTO -->
@@ -369,11 +407,11 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); c
         </div>
         <div class="form-campo">
           <label>Categoría *</label>
-          <select id="nm-categoria"></select>
+          <select id="nm-categoria" onchange="actualizarFormMov()"></select>
         </div>
         <div class="form-campo">
           <label>Monto ($) *</label>
-          <input type="number" id="nm-monto" placeholder="0.00">
+          <input type="number" id="nm-monto" placeholder="0.00" oninput="actualizarFormMov()">
         </div>
         <div class="form-campo">
           <label>Fecha</label>
@@ -386,7 +424,7 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); c
             <option value="efectivo">Efectivo</option>
           </select>
         </div>
-        <div class="form-campo">
+        <div class="form-campo" id="campo-factura">
           <label>Factura</label>
           <select id="nm-factura">
             <option value="no">Sin factura</option>
@@ -394,11 +432,17 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); c
             <option value="pendiente">Pendiente</option>
           </select>
         </div>
-        <div class="form-campo full">
-          <label>Proyecto relacionado (opcional)</label>
-          <select id="nm-proyecto">
-            <option value="">— Sin proyecto —</option>
+        <div class="form-campo" id="campo-factura-proy" style="display:none">
+          <label>Factura</label>
+          <div class="fac-fija" id="nm-factura-proy">—</div>
+        </div>
+        <div class="form-campo full" id="campo-proyecto">
+          <label id="lbl-proyecto">Proyecto</label>
+          <select id="nm-proyecto" onchange="actualizarFormMov()">
+            <option value="">Elige el proyecto…</option>
           </select>
+          <div class="fac-nota" id="nm-factura-nota"></div>
+          <div class="fac-pagos" id="nm-pagos-info"></div>
         </div>
         <div class="form-campo full">
           <label>Notas</label>
@@ -506,13 +550,77 @@ async function cargarMovimientos() {
   renderTodo();
 }
 
+// Proyectos que reciben pagos: activos (no archivados) y financiados con saldo.
+let pagosProyecto = [];
+const CATS_PAGO = ['pago-cliente', 'pago-financiado'];
+const esCatPago = c => CATS_PAGO.includes(c);
+const nombreProy = p => p?.clientes?.nombre || 'Sin nombre';
+const saldoProy = p => (p.monto || 0) - (p.cobrado || 0);
+function recibePagos(p) { return p.archivado !== true || (p.financiado === true && saldoProy(p) > 0); }
+
+async function cargarPagosProyecto() {
+  const { data } = await db.from('movimientos').select('*').in('categoria', CATS_PAGO).not('proyecto_id', 'is', null).order('fecha', { ascending: true });
+  pagosProyecto = data || [];
+}
+
+// Pagos de un proyecto en orden. Si "cobrado" trae más de lo registrado en Finanzas,
+// lo de más es el anticipo que se capturó al dar de alta el proyecto y cuenta como un pago.
+function pagosDe(p) {
+  const lista = pagosProyecto.filter(m => m.proyecto_id === p.id);
+  const suma = lista.reduce((s, m) => s + (m.monto || 0), 0);
+  const anticipo = (p.cobrado || 0) - suma > 0.5 ? (p.cobrado || 0) - suma : 0;
+  return { lista, anticipo, cuenta: lista.length + (anticipo ? 1 : 0) };
+}
+
 async function cargarProyectos() {
-  const { data } = await db.from('proyectos').select('id, clientes(nombre)').lt('etapa', 8).order('created_at', { ascending: false });
-  proyectos = data || [];
+  const { data } = await db.from('proyectos').select('*, clientes(nombre)').order('created_at', { ascending: false });
+  proyectos = (data || []).filter(recibePagos);
+  await cargarPagosProyecto();
   const sel = document.getElementById('nm-proyecto');
   if (sel) {
-    sel.innerHTML = '<option value="">— Sin proyecto —</option>' +
-      proyectos.map(p => `<option value="${p.id}">${p.clientes?.nombre || 'Sin nombre'}</option>`).join('');
+    const activos = proyectos.filter(p => p.financiado !== true);
+    const fin = proyectos.filter(p => p.financiado === true);
+    const opt = p => `<option value="${p.id}">${nombreProy(p)}</option>`;
+    sel.innerHTML = '<option value="">Elige el proyecto…</option>' +
+      (activos.length ? `<optgroup label="Proyectos activos">${activos.map(opt).join('')}</optgroup>` : '') +
+      (fin.length ? `<optgroup label="En financiamiento">${fin.map(opt).join('')}</optgroup>` : '');
+  }
+}
+
+function proyectoElegido() {
+  const id = parseInt(document.getElementById('nm-proyecto').value);
+  return id ? proyectos.find(p => p.id === id) : null;
+}
+
+// Ajusta el formulario según tipo, categoría y proyecto.
+function actualizarFormMov() {
+  const esIngreso = tipoSeleccionado === 'ingreso';
+  const cat = document.getElementById('nm-categoria').value;
+  const pago = esIngreso && esCatPago(cat);
+  const p = pago ? proyectoElegido() : null;
+  const conColumna = p ? ('requiere_factura' in p) : false;
+  document.getElementById('campo-proyecto').style.display = pago ? '' : 'none';
+  document.getElementById('campo-factura').style.display = (pago && conColumna) ? 'none' : '';
+  document.getElementById('campo-factura-proy').style.display = (pago && conColumna) ? '' : 'none';
+  const nota = document.getElementById('nm-factura-nota');
+  const info = document.getElementById('nm-pagos-info');
+  nota.textContent = ''; nota.className = 'fac-nota'; info.textContent = '';
+  if (!pago) return;
+  if (!p) { document.getElementById('nm-factura-proy').textContent = '—'; return; }
+  if (conColumna) {
+    const rf = p.requiere_factura;
+    document.getElementById('nm-factura-proy').textContent = rf === true ? 'Sí lleva' : rf === false ? 'No lleva' : 'Por definir';
+    if (rf == null) { nota.textContent = 'El cliente aún no decide. El pago se guarda, pero el proyecto no pasa a Instalación hasta que se decida.'; nota.className = 'fac-nota aviso'; }
+    else nota.textContent = 'Se llena sola con lo que se acordó con el cliente; no se elige en cada pago.';
+  }
+  const monto = parseFloat(document.getElementById('nm-monto').value) || 0;
+  const n = pagosDe(p).cuenta + 1;
+  const queda = saldoProy(p) - monto;
+  if (p.financiado === true) {
+    info.textContent = `Proyecto financiado, mensualidad ${n}. ` + (queda > 0 ? `Quedan ${fmt(queda)} de ${fmt(p.monto)}.` : 'Con este pago queda liquidado.');
+  } else {
+    info.textContent = (n > 3 ? `Pago adicional (${n}), ya hubo 3 pagos. ` : `Pago ${n} de 3. `) +
+      (queda > 0 ? `Con este pago faltarían ${fmt(queda)} de ${fmt(p.monto)}.` : queda === 0 ? 'Con este pago queda pagado completo.' : `Este pago pasa del total por ${fmt(-queda)}.`);
   }
 }
 
@@ -657,7 +765,8 @@ function mostrarVista(vista, tab) {
   if (tab) tab.classList.add('active');
   if (vista === 'resumen') renderResumen();
   if (vista === 'anual') renderAnual();
-  document.getElementById('mes-selector').style.display = vista === 'anual' ? 'none' : 'flex';
+  if (vista === 'facturacion') cargarFacturacion();
+  document.getElementById('mes-selector').style.display = (vista === 'anual' || vista === 'facturacion') ? 'none' : 'flex';
 }
 
 let anioAnual = new Date().getFullYear();
@@ -806,7 +915,7 @@ async function renderAnual() {
 
 function filtrarMov(f, el) {
   filtroActual = f;
-  document.querySelectorAll('.filtro').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('#vista-movimientos .filtro').forEach(x => x.classList.remove('active'));
   if (el) el.classList.add('active');
   renderListaCompleta();
 }
@@ -817,6 +926,7 @@ function setTipo(tipo) {
   document.getElementById('btn-egreso').className = `tipo-btn${tipo==='egreso'?' selected-egreso':''}`;
   const cats = tipo === 'ingreso' ? CATEGORIAS_INGRESO : CATEGORIAS_EGRESO;
   document.getElementById('nm-categoria').innerHTML = cats.map(c => `<option value="${c.value}">${c.label}</option>`).join('');
+  actualizarFormMov();
 }
 
 async function abrirNuevoMovimiento() {
@@ -825,6 +935,8 @@ async function abrirNuevoMovimiento() {
   setTipo('ingreso');
   document.getElementById('nm-fecha').value = new Date().toISOString().split('T')[0];
   ['nm-concepto','nm-monto','nm-notas'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('nm-proyecto').value = '';
+  actualizarFormMov();
   document.getElementById('modal-nuevo').classList.add('open');
 }
 
@@ -833,15 +945,27 @@ async function guardarMovimiento() {
   const monto = parseFloat(document.getElementById('nm-monto').value)||0;
   if (!concepto || !monto) { showToast('Concepto y monto son obligatorios', 'error'); return; }
 
-  const proyId = document.getElementById('nm-proyecto').value;
+  const categoria = document.getElementById('nm-categoria').value;
+  const esPago = tipoSeleccionado === 'ingreso' && esCatPago(categoria);
+  const proyId = esPago ? document.getElementById('nm-proyecto').value : '';
+  const proySel = esPago ? proyectoElegido() : null;
+  if (esPago && !proySel) { showToast('Elige el proyecto del pago', 'error'); return; }
+  let tieneFactura = document.getElementById('nm-factura').value;
+  if (proySel && ('requiere_factura' in proySel)) tieneFactura = proySel.requiere_factura === false ? 'no' : 'pendiente';
+  if (proySel && proySel.financiado !== true) {
+    const n = pagosDe(proySel).cuenta + 1;
+    const queda = saldoProy(proySel) - monto;
+    if (n > 3 && !confirm(`Este proyecto ya tiene 3 pagos. ¿Registrar este como pago adicional (${n})?`)) return;
+    if (queda < 0 && !confirm(`Este pago pasa del total del proyecto por ${fmt(-queda)}. ¿Guardarlo así?`)) return;
+  }
   const movData = {
     tipo: tipoSeleccionado,
     concepto,
-    categoria: document.getElementById('nm-categoria').value,
+    categoria,
     monto,
     fecha: document.getElementById('nm-fecha').value,
     cuenta: document.getElementById('nm-cuenta').value,
-    tiene_factura: document.getElementById('nm-factura').value,
+    tiene_factura: tieneFactura,
     proyecto_id: proyId ? parseInt(proyId) : null,
     notas: document.getElementById('nm-notas').value,
   };
@@ -866,6 +990,7 @@ async function guardarMovimiento() {
 
   cerrarModal('modal-nuevo');
   await cargarMovimientos();
+  if (vistaActual === 'facturacion') cargarFacturacion();
 }
 
 function verDetalle(id) {
@@ -885,6 +1010,7 @@ function verDetalle(id) {
       ${fila('Fecha', fmtFecha(m.fecha))}
       ${fila('Cuenta', m.cuenta === 'efectivo' ? 'Efectivo' : 'Syntra (Banco)')}
       ${fila('Factura', m.tiene_factura === 'si' ? 'Con factura' : m.tiene_factura === 'pendiente' ? 'Pendiente' : 'Sin factura')}
+      ${m.folio_factura ? fila('Folio', escH(m.folio_factura)) : ''}
       ${proyNombre ? fila('Proyecto', proyNombre) : ''}
       ${m.notas ? fila('Notas', m.notas) : ''}
     </div>`;
@@ -967,6 +1093,163 @@ async function eliminarMovimiento(id) {
 }
 
 function cerrarModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ── FACTURACIÓN PENDIENTE ──
+const escH = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ETAPAS_FIN = {1:'Venta cerrada', 2:'Preparación', 3:'Instalación', 4:'Puesta en marcha', 5:'Proyecto cerrado'};
+let facProyectos = [];
+let filtroFac = 'todos';
+
+function faltantesCierreFin(p) {
+  const f = [];
+  if (p.financiado !== true && saldoProy(p) > 0) f.push('Pago completo (faltan ' + fmt(saldoProy(p)) + ')');
+  if (('requiere_factura' in p) && p.requiere_factura == null) f.push('Decidir si lleva factura');
+  if (p.requiere_factura === true && ('factura_final_emitida' in p) && p.factura_final_emitida !== true) f.push('Factura final emitida');
+  if (('sistema_encendido' in p) && p.sistema_encendido !== true) f.push('Sistema encendido (inversor y medidor de CFE)');
+  return f;
+}
+function porFacturarDe(p) {
+  if (p.requiere_factura !== true) return [];
+  return pagosDe(p).lista.filter(m => m.tiene_factura !== 'si');
+}
+function estadoFac(p) {
+  const pagado = (p.monto || 0) > 0 && saldoProy(p) <= 0;
+  if (p.financiado === true) return pagado ? {t:'Financiado, liquidado', c:'verde', k:'financiado'} : {t:'Financiado, pagos en curso', c:'azul', k:'financiado'};
+  if (pagado) return faltantesCierreFin(p).length ? {t:'Pagado, faltan pasos de cierre', c:'sol', k:'pagado'} : {t:'Listo para cierre', c:'verde', k:'listo'};
+  if (p.sistema_encendido === true) return {t:'Retenido', c:'rojo', k:'retenido'};
+  if ((p.cobrado || 0) <= 0) return {t:'Esperando anticipo', c:'', k:'anticipo'};
+  return {t:'Pagos en curso', c:'', k:'curso'};
+}
+function facturaTxtFin(p) {
+  if (!('requiere_factura' in p)) return 'Sin dato';
+  return p.requiere_factura === true ? 'Sí lleva' : p.requiere_factura === false ? 'No lleva' : 'Por definir';
+}
+
+async function cargarFacturacion() {
+  const cont = document.getElementById('fac-contenido');
+  const { data, error } = await db.from('proyectos').select('*, clientes(nombre)').order('created_at', { ascending: false });
+  if (error) { cont.innerHTML = '<div class="fac-vacio">No se pudieron cargar los proyectos.</div>'; return; }
+  await cargarPagosProyecto();
+  facProyectos = (data || []).filter(p => recibePagos(p) || porFacturarDe(p).length > 0);
+  renderFacturacion();
+}
+
+function filtrarFac(f, el) {
+  filtroFac = f;
+  document.querySelectorAll('#fac-filtros .filtro').forEach(x => x.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderFacturacion();
+}
+
+function renderFacturacion() {
+  const cont = document.getElementById('fac-contenido');
+  const lista = facProyectos.filter(p => {
+    const e = estadoFac(p);
+    if (filtroFac === 'retenidos') return e.k === 'retenido';
+    if (filtroFac === 'por-facturar') return porFacturarDe(p).length > 0;
+    if (filtroFac === 'por-definir') return ('requiere_factura' in p) && p.requiere_factura == null;
+    if (filtroFac === 'financiados') return p.financiado === true;
+    return true;
+  });
+  if (!lista.length) { cont.innerHTML = '<div class="fac-vacio">No hay proyectos en este filtro.</div>'; return; }
+  cont.innerHTML = `<div style="overflow-x:auto"><table class="fac-tabla">
+    <thead><tr><th>Proyecto</th><th>Etapa</th><th>Pagos</th><th>Cobrado / total</th><th>Factura</th><th>Por facturar</th><th>Estado</th></tr></thead>
+    <tbody>${lista.map(p => {
+      const e = estadoFac(p);
+      const pf = porFacturarDe(p).length;
+      const pagado = (p.monto || 0) > 0 && saldoProy(p) <= 0;
+      const pfTxt = p.requiere_factura === true ? (pf ? `<span class="fac-chip sol">${pf} ${pf === 1 ? 'pago' : 'pagos'}</span>` : '<span class="fac-chip verde">Al día</span>')
+        : p.requiere_factura === false ? (pagado ? 'Pagado' : 'No pagado') : '—';
+      const n = pagosDe(p).cuenta;
+      return `<tr class="fila" onclick="verFacProyecto(${p.id})">
+        <td style="font-weight:500">${escH(nombreProy(p))}</td>
+        <td>${ETAPAS_FIN[p.etapa] || '—'}</td>
+        <td>${p.financiado === true ? n : n + ' de 3'}</td>
+        <td>${fmt(p.cobrado)} / ${fmt(p.monto)}</td>
+        <td>${facturaTxtFin(p)}</td>
+        <td>${pfTxt}</td>
+        <td><span class="fac-chip ${e.c}">${e.t}</span></td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+function verFacProyecto(id) {
+  const p = facProyectos.find(x => x.id === id);
+  if (!p) return;
+  const e = estadoFac(p);
+  const faltan = faltantesCierreFin(p);
+  const { lista, anticipo } = pagosDe(p);
+  const tieneCol = 'requiere_factura' in p;
+  let facHtml;
+  if (!tieneCol) facHtml = '<div class="fac-nota aviso">Falta correr el SQL de columnas nuevas en Supabase para guardar esto.</div>';
+  else if (p.requiere_factura == null) facHtml = `<div style="display:flex;gap:8px;align-items:center"><span>Por definir</span><div style="flex:1"></div>
+      <button class="btn btn-secondary" onclick="fijarFactura(${id}, true)">Sí lleva</button>
+      <button class="btn btn-secondary" onclick="fijarFactura(${id}, false)">No lleva</button></div>
+      <div class="fac-nota">Se decide una vez, antes de que el proyecto pase a Instalación.</div>`;
+  else facHtml = `<div style="display:flex;gap:8px;align-items:center"><span>${p.requiere_factura ? 'Sí lleva' : 'No lleva'}</span><div style="flex:1"></div>
+      <button class="btn btn-secondary" onclick="fijarFactura(${id}, ${!p.requiere_factura}, true)">Cambiar</button></div>
+      <div class="fac-nota">Fija para todo el proyecto.</div>`;
+  const filaPago = (num, fecha, monto, extra) => `<div class="fac-pago"><span style="width:70px;color:var(--suave)">Pago ${num}</span><span style="width:70px">${fecha}</span><span style="font-weight:500">${fmt(monto)}</span><div style="flex:1"></div>${extra}</div>`;
+  let num = 0;
+  let pagosHtml = '';
+  if (anticipo) { num++; pagosHtml += filaPago(num, 'Alta', anticipo, p.requiere_factura === true ? '<span class="fac-nota">Anticipo del alta, sin movimiento en Finanzas</span>' : ''); }
+  lista.forEach(m => {
+    num++;
+    let extra = '';
+    if (p.requiere_factura === true) extra = m.tiene_factura === 'si'
+      ? `<span class="fac-chip verde">Facturado${m.folio_factura ? ' · ' + escH(m.folio_factura) : ''}</span>`
+      : `<button class="btn btn-secondary" onclick="capturarFolio(${m.id}, ${id})">Capturar folio</button>`;
+    else if (p.requiere_factura == null) extra = '<span class="fac-chip">Factura por definir</span>';
+    pagosHtml += filaPago(num, fmtFecha(m.fecha), m.monto, extra);
+  });
+  if (!num) pagosHtml = '<div class="fac-nota">Aún no hay pagos registrados.</div>';
+  document.getElementById('det-titulo').textContent = nombreProy(p);
+  document.getElementById('det-body').innerHTML = `
+    <div class="fac-sec">¿Lleva factura?</div>${facHtml}
+    <div class="fac-sec">Estatus del proyecto</div>
+    <div><span class="fac-chip ${e.c}">${e.t}</span> <span class="fac-nota">${ETAPAS_FIN[p.etapa] || ''} · ${fmt(p.cobrado)} de ${fmt(p.monto)}</span></div>
+    <div class="fac-sec">Qué falta para el cierre</div>
+    <div style="font-size:14px">${faltan.length ? faltan.map(x => '• ' + escH(x)).join('<br>') : 'Nada, listo para cerrar.'}</div>
+    <div class="fac-sec">Pagos</div>${pagosHtml}`;
+  document.getElementById('det-footer').innerHTML = `<div style="flex:1"></div><button class="btn btn-secondary" onclick="cerrarModal('modal-detalle')">Cerrar</button>`;
+  document.getElementById('modal-detalle').classList.add('open');
+}
+
+async function fijarFactura(id, valor, esCambio) {
+  if (esCambio && !confirm(`¿Cambiar a "${valor ? 'Sí lleva' : 'No lleva'} factura"? Aplica a todo el proyecto.`)) return;
+  const { error } = await db.from('proyectos').update({ requiere_factura: valor }).eq('id', id);
+  if (error) { showToast('No se pudo guardar: ' + (error.message || ''), 'error'); return; }
+  showToast('Factura del proyecto actualizada', 'success');
+  await cargarFacturacion();
+  verFacProyecto(id);
+}
+
+async function capturarFolio(movId, proyId) {
+  const folio = (prompt('Folio de la factura o del complemento de pago') || '').trim();
+  if (!folio) return;
+  let { error } = await db.from('movimientos').update({ tiene_factura: 'si', folio_factura: folio }).eq('id', movId);
+  if (error && /folio_factura|schema cache/i.test(error.message || '')) {
+    // Si aún no existe la columna del folio, se guarda en las notas del movimiento
+    const m = pagosProyecto.find(x => x.id === movId);
+    const notas = (m?.notas ? m.notas + ' · ' : '') + 'Folio: ' + folio;
+    ({ error } = await db.from('movimientos').update({ tiene_factura: 'si', notas }).eq('id', movId));
+  }
+  if (error) { showToast('No se pudo guardar el folio', 'error'); return; }
+  showToast('Folio guardado', 'success');
+  await cargarFacturacion();
+  verFacProyecto(proyId);
+}
+
+function exportarFacturacion() {
+  const filas = [['Proyecto', 'Fecha', 'Monto', 'Concepto', 'Cuenta']];
+  facProyectos.forEach(p => porFacturarDe(p).forEach(m => filas.push([nombreProy(p), m.fecha || '', m.monto || 0, m.concepto || '', m.cuenta || ''])));
+  if (filas.length === 1) { showToast('No hay pagos por facturar', ''); return; }
+  const csv = filas.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'pagos-por-facturar.csv';
+  a.click();
+}
 
 // INIT
 updateMesDisplay();

@@ -488,6 +488,14 @@ td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
             <option value="">Seleccionar…</option>
             <option value="si">Sí</option>
             <option value="no">No</option>
+            <option value="pendiente">El cliente aún no decide</option>
+          </select>
+        </div>
+        <div class="form-campo" id="np-financiado-campo"><label>¿Financiado? *</label>
+          <select id="np-financiado" onchange="this.parentNode.classList.remove('error')">
+            <option value="">Seleccionar…</option>
+            <option value="si">Sí</option>
+            <option value="no">No</option>
           </select>
         </div>
         <div class="form-campo"><label>Levantamiento técnico</label>
@@ -1125,6 +1133,7 @@ async function verDetalle(id) {
           <div class="modal-campo"><div class="modal-campo-label">Factura</div><div class="modal-campo-valor">${facturaTxt(p)||'Sin definir'}</div></div>
         </div>
       </div>`;
+    bodyHtml += htmlCierre(p);
   }
 
   document.getElementById('modal-body').innerHTML = bodyHtml;
@@ -1134,7 +1143,7 @@ async function verDetalle(id) {
     <button class="btn btn-secondary" onclick="abrirEdicion(${id})">Editar</button>
     ${p.etapa>1?`<button class="btn btn-secondary" onclick="cambiarEtapa(${id},${p.etapa-1})">Regresar</button>`:''}
     ${p.etapa<5?`<button class="btn btn-primary" onclick="cambiarEtapa(${id},${p.etapa+1})">Avanzar → ${getEtapaNombre(p.etapa+1)}</button>`:
-      (p.monto||0)===(p.cobrado||0)&&p.cobrado>0
+      ((p.monto||0)===(p.cobrado||0)&&p.cobrado>0) || p.financiado===true
         ?`<button class="btn btn-primary" onclick="archivarProyecto(${id})">Archivar proyecto</button>`
         :`<span style="color:var(--suave);font-weight:500;font-size:13px">Cobro pendiente para archivar</span>`}`;
   document.getElementById('modal-detalle').classList.add('open');
@@ -1147,6 +1156,12 @@ async function toggleCheck(id, campo, valor) {
   if (p && p.etapa===2) {
     const updated = {...p, [campo]: valor};
     const checklistOk = updated.mat_paneles_ok&&updated.mat_inversor_ok&&updated.paco_confirmado&&(!updated.tiene_bateria||(updated.mat_bateria_ok&&updated.mat_inversor_bateria_ok));
+    if (checklistOk && facturaPorDecidir(updated)) {
+      showToast('Checklist completo. Falta decidir si lleva factura para pasar a Instalación','error');
+      await cargarProyectos();
+      verDetalle(id);
+      return;
+    }
     if (checklistOk) {
       await db.from('proyectos').update({etapa:3}).eq('id', id);
       showToast('✅ Checklist completo — avanzado a Instalación','success');
@@ -1276,6 +1291,12 @@ function abrirEdicion(id) {
           <option value="si" ${p.levantamiento_tecnico===true?'selected':''}>Ya se hizo</option>
         </select>
       </div>
+      ${'financiado' in p ? `<div class="form-campo"><label>¿Financiado?</label>
+        <select id="ed-financiado">
+          <option value="no" ${p.financiado!==true?'selected':''}>No</option>
+          <option value="si" ${p.financiado===true?'selected':''}>Sí</option>
+        </select>
+      </div>` : ''}
       <div class="form-campo"><label>Trámite CFE</label>
         <select id="ed-cfe">
           <option value="no" ${p.cfe==='no'||!p.cfe?'selected':''}>No aplica</option>
@@ -1365,6 +1386,7 @@ async function guardarEdicion(id) {
     bateria_qty: tieneBateria ? parseInt(document.getElementById('ed-bateria-qty').value)||1 : null,
     inversor_bateria: tieneBateria ? document.getElementById('ed-inversor-bateria').value : null,
   };
+  if (document.getElementById('ed-financiado')) updates.financiado = document.getElementById('ed-financiado').value === 'si';
   let { error } = await db.from('proyectos').update(updates).eq('id', id);
   let faltanColumnas = false;
   if (error && /levantamiento_tecnico|schema cache/i.test(error.message||'')) {
@@ -1383,7 +1405,50 @@ async function guardarEdicion(id) {
   await cargarProyectos();
 }
 
+// ── CIERRE Y FACTURA ──
+// La factura se decide una vez, antes de ejecutar (Instalación).
+function facturaPorDecidir(p) { return ('requiere_factura' in p) && p.requiere_factura == null; }
+// Para cerrar: pagado (salvo financiado), factura final emitida (si lleva) y sistema encendido.
+function faltantesCierre(p) {
+  const f = [];
+  const saldo = (p.monto||0) - (p.cobrado||0);
+  if (p.financiado !== true && saldo > 0) f.push('Pago completo (faltan ' + fmt(saldo) + ')');
+  if (facturaPorDecidir(p)) f.push('Decidir si lleva factura');
+  if (p.requiere_factura === true && ('factura_final_emitida' in p) && p.factura_final_emitida !== true) f.push('Factura final emitida');
+  if (('sistema_encendido' in p) && p.sistema_encendido !== true) f.push('Sistema encendido (inversor y medidor de CFE)');
+  return f;
+}
+function htmlCierre(p) {
+  const items = [];
+  if ('sistema_encendido' in p) items.push({campo:'sistema_encendido', label:'Sistema encendido', sub:'CFE ya cambió el medidor y el inversor está prendido', ok:p.sistema_encendido===true});
+  if (p.requiere_factura === true && ('factura_final_emitida' in p)) items.push({campo:'factura_final_emitida', label:'Factura final emitida', sub:'Solo se emite con el pago completo', ok:p.factura_final_emitida===true});
+  const faltan = faltantesCierre(p);
+  const retenido = p.financiado !== true && p.sistema_encendido === true && ((p.monto||0) - (p.cobrado||0)) > 0;
+  return `
+      <div class="modal-section">
+        <div class="modal-section-titulo">Qué falta para el cierre</div>
+        ${retenido ? `<div class="alerta-panel"><div class="alerta-panel-texto">Retenido: el sistema ya está encendido y falta el pago. Sin pago completo no hay factura final ni kit.</div></div>` : ''}
+        ${items.length ? `<div class="checklist">${items.map(it => `
+          <div class="check-item ${it.ok?'ok':'alerta'}" onclick="toggleCheck(${p.id},'${it.campo}',${!it.ok})" style="cursor:pointer">
+            <div class="check-box">${it.ok?'✓':''}</div>
+            <div><div class="check-label">${it.label}</div><div class="check-sub">${it.sub}</div></div>
+          </div>`).join('')}</div>` : ''}
+        <div style="font-size:13px;color:var(--suave);margin-top:10px">${faltan.length ? 'Falta: ' + faltan.join(' · ') : 'Nada. Listo para cerrar.'}</div>
+      </div>`;
+}
+
 async function cambiarEtapa(id, nueva) {
+  const pAct = proyectos.find(x=>x.id===id);
+  if (pAct && nueva > pAct.etapa) {
+    if (nueva >= 3 && facturaPorDecidir(pAct)) {
+      showToast('Antes de pasar a Instalación hay que decidir si el proyecto lleva factura (Finanzas › Facturación pendiente)','error');
+      return;
+    }
+    if (nueva >= 5) {
+      const faltan = faltantesCierre(pAct);
+      if (faltan.length) { showToast('Para cerrar falta: ' + faltan.join(' · '),'error'); return; }
+    }
+  }
   const { error } = await db.from('proyectos').update({etapa:nueva}).eq('id', id);
   if (error) { showToast('Error','error'); return; }
   showToast('Etapa actualizada ✓','success');
@@ -1418,6 +1483,12 @@ async function agregarProyecto() {
     document.getElementById('np-factura').focus();
     showToast('Pregunta al cliente si requiere factura','error'); return;
   }
+  const financiado = document.getElementById('np-financiado').value;
+  if (!financiado) {
+    document.getElementById('np-financiado-campo').classList.add('error');
+    document.getElementById('np-financiado').focus();
+    showToast('Indica si el proyecto es financiado','error'); return;
+  }
   const invSel = document.getElementById('np-inversor').value;
   const inversorFinal = invSel === '__otro' ? ('Otro' + (document.getElementById('np-inversor-otro').value.trim() ? ': ' + document.getElementById('np-inversor-otro').value.trim() : '')) : invSel;
   const { data: cliente, error: errC } = await db.from('clientes').insert({
@@ -1437,7 +1508,8 @@ async function agregarProyecto() {
     paneles: parseInt(document.getElementById('np-paneles').value)||0,
     inversor: inversorFinal,
     vendedor: document.getElementById('np-vendedor').value,
-    requiere_factura: factura === 'si',
+    requiere_factura: factura === 'pendiente' ? null : factura === 'si',
+    financiado: financiado === 'si',
     levantamiento_tecnico: document.getElementById('np-levantamiento').value === 'si',
     cfe: document.getElementById('np-cfe').value,
     extras: document.getElementById('np-extras').value,
@@ -1449,17 +1521,17 @@ async function agregarProyecto() {
   };
   let { error: errP } = await db.from('proyectos').insert(nuevo);
   let faltanColumnas = false;
-  if (errP && /requiere_factura|levantamiento_tecnico|schema cache/i.test(errP.message||'')) {
+  if (errP && /requiere_factura|levantamiento_tecnico|financiado|schema cache/i.test(errP.message||'')) {
     // Las columnas nuevas aún no existen en Supabase: guardar sin ellas y avisar
-    delete nuevo.requiere_factura; delete nuevo.levantamiento_tecnico;
+    delete nuevo.requiere_factura; delete nuevo.levantamiento_tecnico; delete nuevo.financiado;
     ({ error: errP } = await db.from('proyectos').insert(nuevo));
     faltanColumnas = !errP;
   }
   if (errP) { showToast('Error al crear proyecto: ' + (errP.message||''),'error'); return; }
-  if (faltanColumnas) alert('El proyecto se creó, pero NO se guardó si requiere factura ni el levantamiento técnico: falta correr el SQL de columnas nuevas en Supabase (archivo sql/2026-12-09-nuevo-proyecto.sql).');
+  if (faltanColumnas) alert('El proyecto se creó, pero NO se guardó si requiere factura, si es financiado ni el levantamiento técnico: falta correr el SQL de columnas nuevas en Supabase (archivos sql/2026-12-09-nuevo-proyecto.sql y sql/2026-12-13-facturacion.sql).');
   showToast('Proyecto creado ✓','success');
   ['np-nombre','np-telefono','np-paneles','np-monto','np-anticipo','np-notas','np-inversor-otro'].forEach(i=>{const e=document.getElementById(i); if(e) e.value='';});
-  document.getElementById('np-factura').value=''; document.getElementById('np-inversor').value=''; toggleInversorOtro();
+  document.getElementById('np-factura').value=''; document.getElementById('np-financiado').value=''; document.getElementById('np-inversor').value=''; toggleInversorOtro();
   cerrarModal('modal-nuevo');
   await cargarProyectos();
 }

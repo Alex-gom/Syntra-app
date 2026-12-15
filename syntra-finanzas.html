@@ -1235,7 +1235,7 @@ async function cargarFacturacion() {
   const { data, error } = await db.from('proyectos').select('*, clientes(nombre)').order('created_at', { ascending: false });
   if (error) { cont.innerHTML = '<div class="fac-vacio">No se pudieron cargar los proyectos.</div>'; return; }
   await cargarPagosProyecto();
-  facProyectos = (data || []).filter(p => recibePagos(p) || porFacturarDe(p).length > 0);
+  facProyectos = (data || []).filter(p => saldoProy(p) > 0 || porFacturarDe(p).length > 0);
   renderFacturacion();
 }
 

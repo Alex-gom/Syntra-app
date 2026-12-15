@@ -541,7 +541,7 @@ async function cargarMovimientos() {
   const { inicio, fin } = getMesRango();
   const { data, error } = await db
     .from('movimientos')
-    .select('*, proyectos(id, clientes(nombre))')
+    .select('*, proyectos(*, clientes(nombre))')
     .gte('fecha', inicio)
     .lte('fecha', fin)
     .order('fecha', { ascending: false });
@@ -651,6 +651,7 @@ function actualizarFormMov(origen) {
   } else {
     info.innerHTML = `<b>${sig}.</b> ` + (queda > 0 ? `Con este pago faltarían ${fmt(queda)} de ${fmt(p.monto)}.` : queda === 0 ? 'Con este pago queda pagado completo.' : `Este pago pasa del total por ${fmt(-queda)}.`);
   }
+  if (rf === true) info.innerHTML += '<br><b>⚠ La factura de este pago queda pendiente.</b> Aparece en Facturación pendiente hasta que captures el folio.';
   // Concepto sugerido, solo si está vacío o lo puso el formulario
   if (!conc.value.trim() || conc.value === conceptoAuto) { conceptoAuto = `${sig} · ${nombreProy(p)}`; conc.value = conceptoAuto; }
 }
@@ -1013,7 +1014,7 @@ async function guardarMovimiento() {
       if (proyData) {
         const nuevoCobrado = (proyData.cobrado || 0) + monto;
         await db.from('proyectos').update({ cobrado: nuevoCobrado }).eq('id', parseInt(proyId));
-        showToast(`Pago registrado y proyecto "${proy.clientes?.nombre}" actualizado`, 'success');
+        showToast(proy.requiere_factura === true ? `Pago registrado. Falta su factura: queda en Facturación pendiente` : `Pago registrado y proyecto "${proy.clientes?.nombre}" actualizado`, proy.requiere_factura === true ? 'error' : 'success');
       }
     }
   } else {
@@ -1044,6 +1045,7 @@ function verDetalle(id) {
       ${fila('Factura', m.tiene_factura === 'si' ? 'Con factura' : m.tiene_factura === 'pendiente' ? 'Pendiente' : 'Sin factura')}
       ${m.folio_factura ? fila('Folio', escH(m.folio_factura)) : ''}
       ${proyNombre ? fila('Proyecto', proyNombre) : ''}
+      ${m.proyectos?.requiere_factura === true && m.tiene_factura !== 'si' ? `<div class="fac-pagos" style="margin-top:10px"><b>⚠ Falta la factura de este pago.</b> Queda en Facturación pendiente hasta que la marques "Con factura" o captures el folio.</div>` : ''}
       ${m.notas ? fila('Notas', m.notas) : ''}
     </div>`;
   document.getElementById('det-footer').innerHTML = `
@@ -1054,9 +1056,30 @@ function verDetalle(id) {
   document.getElementById('modal-detalle').classList.add('open');
 }
 
-function editarMovimiento(id) {
+async function editarMovimiento(id) {
   const m = movimientos.find(x => x.id === id);
   if (!m) return;
+  const esIng = m.tipo === 'ingreso';
+  if (esIng) await cargarProyectos();
+  // El proyecto actual se agrega a la lista aunque ya esté archivado
+  let lista = proyectos.slice();
+  if (m.proyecto_id && !lista.some(p => p.id === m.proyecto_id)) {
+    const { data } = await db.from('proyectos').select('*, clientes(nombre)').eq('id', m.proyecto_id).single();
+    if (data) lista.push(data);
+  }
+  const optP = p => `<option value="${p.id}" ${p.id === m.proyecto_id ? 'selected' : ''}>${escH(nombreProy(p))}</option>`;
+  const actP = lista.filter(p => p.financiado !== true), finP = lista.filter(p => p.financiado === true);
+  const campoProyecto = !esIng ? '' : `
+      <div class="form-campo full">
+        <label>Proyecto</label>
+        <select id="ed-proyecto" onchange="alertaEdicion()">
+          <option value="">Sin proyecto</option>
+          ${actP.length ? `<optgroup label="Proyectos activos">${actP.map(optP).join('')}</optgroup>` : ''}
+          ${finP.length ? `<optgroup label="En financiamiento">${finP.map(optP).join('')}</optgroup>` : ''}
+        </select>
+        <div class="fac-nota">Si se te pasó ligarlo al registrarlo, lo eliges aquí. Cuenta como pago del proyecto.</div>
+      </div>`;
+  edicionLista = lista;
   document.getElementById('det-titulo').textContent = `Editar movimiento`;
   document.getElementById('det-body').innerHTML = `
     <div class="form-grid">
@@ -1081,24 +1104,48 @@ function editarMovimiento(id) {
       </div>
       <div class="form-campo">
         <label>Factura</label>
-        <select id="ed-factura">
+        <select id="ed-factura" onchange="alertaEdicion()">
           <option value="no" ${m.tiene_factura==='no'||!m.tiene_factura?'selected':''}>Sin factura</option>
           <option value="si" ${m.tiene_factura==='si'?'selected':''}>Con factura</option>
           <option value="pendiente" ${m.tiene_factura==='pendiente'?'selected':''}>Pendiente</option>
         </select>
       </div>
+      ${campoProyecto}
       <div class="form-campo full">
         <label>Notas</label>
         <input type="text" id="ed-notas" value="${m.notas||''}">
       </div>
+      <div class="form-campo full"><div class="fac-pagos" id="ed-alerta" style="display:none"></div></div>
     </div>`;
   document.getElementById('det-footer').innerHTML = `
     <button class="btn btn-secondary" onclick="verDetalle(${id})">Cancelar</button>
     <div style="flex:1"></div>
     <button class="btn btn-primary" onclick="guardarEdicionMovimiento(${id})">Guardar</button>`;
+  alertaEdicion();
+}
+
+// Alerta: pago ligado a un proyecto que lleva factura y la factura aún no está hecha
+const TXT_FALTA_FACTURA = 'Falta la factura de este pago. Se puede guardar así; queda en Facturación pendiente hasta que la marques "Con factura" o captures el folio.';
+function alertaEdicion() {
+  const el = document.getElementById('ed-alerta');
+  if (!el) return;
+  const selP = document.getElementById('ed-proyecto');
+  const p = selP ? edicionLista.find(x => x.id === (parseInt(selP.value) || null)) : null;
+  const falta = p && p.requiere_factura === true && document.getElementById('ed-factura').value !== 'si';
+  el.style.display = falta ? '' : 'none';
+  el.innerHTML = falta ? '<b>⚠ ' + TXT_FALTA_FACTURA.split('. ')[0] + '.</b> ' + TXT_FALTA_FACTURA.split('. ').slice(1).join('. ') : '';
+}
+
+let edicionLista = [];
+// Ajusta "cobrado" del proyecto (suma o resta) sin tocar nada más.
+async function ajustarCobrado(proyId, delta) {
+  if (!proyId || !delta) return;
+  const { data } = await db.from('proyectos').select('cobrado').eq('id', proyId).single();
+  if (data) await db.from('proyectos').update({ cobrado: (data.cobrado || 0) + delta }).eq('id', proyId);
 }
 
 async function guardarEdicionMovimiento(id) {
+  const m = movimientos.find(x => x.id === id);
   const updates = {
     concepto: document.getElementById('ed-concepto').value.trim(),
     monto: parseFloat(document.getElementById('ed-monto').value)||0,
@@ -1108,8 +1155,34 @@ async function guardarEdicionMovimiento(id) {
     notas: document.getElementById('ed-notas').value,
   };
   if (!updates.concepto) { showToast('El concepto es obligatorio', 'error'); return; }
+  const selP = document.getElementById('ed-proyecto');
+  const antes = m && esCatPago(m.categoria) ? (m.proyecto_id || null) : null;
+  let despues = antes;
+  if (selP) {
+    const nuevoId = parseInt(selP.value) || null;
+    const proy = nuevoId ? edicionLista.find(p => p.id === nuevoId) : null;
+    updates.proyecto_id = nuevoId;
+    if (proy) {
+      // Ligado a proyecto: es pago de cliente o mensualidad, según el proyecto
+      updates.categoria = proy.financiado === true ? 'pago-financiado' : 'pago-cliente';
+      if ('requiere_factura' in proy && updates.tiene_factura !== 'si') updates.tiene_factura = proy.requiere_factura === false ? 'no' : 'pendiente';
+    } else if (m && esCatPago(m.categoria) && m.proyecto_id) {
+      updates.categoria = 'otro-ingreso';
+    }
+    despues = proy ? nuevoId : null;
+  }
   const { error } = await db.from('movimientos').update(updates).eq('id', id);
   if (error) { showToast('Error al guardar', 'error'); return; }
+  // Mantener "cobrado" de los proyectos al día
+  const montoAntes = m?.monto || 0;
+  if (antes === despues) await ajustarCobrado(despues, updates.monto - montoAntes);
+  else { await ajustarCobrado(antes, -montoAntes); await ajustarCobrado(despues, updates.monto); }
+  const pFin = despues ? edicionLista.find(x => x.id === despues) : null;
+  if (pFin && pFin.requiere_factura === true && updates.tiene_factura !== 'si') {
+    showToast('Guardado. Falta la factura de este pago: queda en Facturación pendiente', 'error');
+    cerrarModal('modal-detalle'); await cargarMovimientos(); if (vistaActual === 'facturacion') cargarFacturacion();
+    return;
+  }
   showToast('Movimiento actualizado', 'success');
   cerrarModal('modal-detalle');
   await cargarMovimientos();
@@ -1194,7 +1267,7 @@ function renderFacturacion() {
         : p.requiere_factura === false ? (pagado ? 'Pagado' : 'No pagado') : '—';
       const n = pagosDe(p).cuenta;
       return `<tr class="fila" onclick="verFacProyecto(${p.id})">
-        <td style="font-weight:500">${escH(nombreProy(p))}</td>
+        <td style="font-weight:500">${escH(nombreProy(p))}${p.requiere_factura === true ? `<div style="font-size:12px;font-weight:400;font-family:ui-monospace,monospace;color:${p.rfc ? 'var(--suave)' : 'var(--rojo)'}">${p.rfc ? escH(p.rfc) : ('rfc' in p ? 'Falta RFC' : '')}</div>` : ''}</td>
         <td>${ETAPAS_FIN[p.etapa] || '—'}</td>
         <td>${p.financiado === true ? (n ? 'Enganche' + (n > 1 ? ` + ${n - 1} ${n - 1 === 1 ? 'mensualidad' : 'mensualidades'}` : '') : '—') : n + ' de 3'}</td>
         <td>${fmt(p.cobrado)} / ${fmt(p.monto)}</td>
@@ -1221,6 +1294,8 @@ function verFacProyecto(id) {
   else facHtml = `<div style="display:flex;gap:8px;align-items:center"><span>${p.requiere_factura ? 'Sí lleva' : 'No lleva'}</span><div style="flex:1"></div>
       <button class="btn btn-secondary" onclick="fijarFactura(${id}, ${!p.requiere_factura}, true)">Cambiar</button></div>
       <div class="fac-nota">Fija para todo el proyecto.</div>`;
+  if (p.requiere_factura === true && ('rfc' in p)) facHtml += `<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span>RFC: <b style="font-family:ui-monospace,monospace;color:${p.rfc ? 'inherit' : 'var(--rojo)'}">${p.rfc ? escH(p.rfc) : 'Falta capturarlo'}</b></span><div style="flex:1"></div>
+      <button class="btn btn-secondary" onclick="capturarRfc(${id})">${p.rfc ? 'Corregir' : 'Capturar RFC'}</button></div>`;
   const etiqueta = num => p.financiado === true ? (num === 1 ? 'Enganche' : 'Mensualidad ' + (num - 1)) : 'Pago ' + num;
   const filaPago = (num, fecha, monto, extra) => `<div class="fac-pago"><span style="width:110px;color:var(--suave)">${etiqueta(num)}</span><span style="width:70px">${fecha}</span><span style="font-weight:500">${fmt(monto)}</span><div style="flex:1"></div>${extra}</div>`;
   let num = 0;
@@ -1257,6 +1332,18 @@ async function fijarFactura(id, valor, esCambio) {
   verFacProyecto(id);
 }
 
+async function capturarRfc(id) {
+  const p = facProyectos.find(x => x.id === id);
+  const rfc = (prompt('RFC del cliente', p?.rfc || '') || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!rfc) return;
+  if (!/^[A-ZÑ&0-9]{12,13}$/.test(rfc)) { showToast('El RFC debe tener 12 o 13 caracteres', 'error'); return; }
+  const { error } = await db.from('proyectos').update({ rfc }).eq('id', id);
+  if (error) { showToast('No se pudo guardar el RFC: ' + (error.message || ''), 'error'); return; }
+  showToast('RFC guardado', 'success');
+  await cargarFacturacion();
+  verFacProyecto(id);
+}
+
 async function capturarFolio(movId, proyId) {
   const folio = (prompt('Folio de la factura o del complemento de pago') || '').trim();
   if (!folio) return;
@@ -1274,8 +1361,8 @@ async function capturarFolio(movId, proyId) {
 }
 
 function exportarFacturacion() {
-  const filas = [['Proyecto', 'Fecha', 'Monto', 'Concepto', 'Cuenta']];
-  facProyectos.forEach(p => porFacturarDe(p).forEach(m => filas.push([nombreProy(p), m.fecha || '', m.monto || 0, m.concepto || '', m.cuenta || ''])));
+  const filas = [['Proyecto', 'RFC', 'Fecha', 'Monto', 'Concepto', 'Cuenta']];
+  facProyectos.forEach(p => porFacturarDe(p).forEach(m => filas.push([nombreProy(p), p.rfc || '', m.fecha || '', m.monto || 0, m.concepto || '', m.cuenta || ''])));
   if (filas.length === 1) { showToast('No hay pagos por facturar', ''); return; }
   const csv = filas.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
   const a = document.createElement('a');

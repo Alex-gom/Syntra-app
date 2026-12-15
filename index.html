@@ -482,13 +482,15 @@ td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
         </div>
         <div class="form-campo" id="np-inversor-otro-wrap" style="display:none"><label>¿Cuál inversor?</label><input type="text" id="np-inversor-otro" placeholder="Marca y modelo"></div>
         <div class="form-campo"><label>Monto total ($)</label><input type="number" id="np-monto" placeholder="0"></div>
-        <div class="form-campo"><label>Anticipo recibido ($)</label><input type="number" id="np-anticipo" placeholder="0"></div>
         <div class="form-campo" id="np-factura-campo"><label>¿El cliente requiere factura? *</label>
-          <select id="np-factura" onchange="this.parentNode.classList.remove('error')">
+          <select id="np-factura" onchange="this.parentNode.classList.remove('error'); toggleRfc()">
             <option value="">Seleccionar…</option>
             <option value="si">Sí</option>
             <option value="no">No</option>
           </select>
+        </div>
+        <div class="form-campo" id="np-rfc-campo" style="display:none"><label>RFC del cliente *</label>
+          <input type="text" id="np-rfc" maxlength="13" placeholder="Ej. GOAJ800101AB1" style="text-transform:uppercase" oninput="this.parentNode.classList.remove('error')">
         </div>
         <div class="form-campo" id="np-financiado-campo"><label>¿Financiado? *</label>
           <select id="np-financiado" onchange="this.parentNode.classList.remove('error')">
@@ -1290,6 +1292,7 @@ function abrirEdicion(id) {
           <option value="si" ${p.levantamiento_tecnico===true?'selected':''}>Ya se hizo</option>
         </select>
       </div>
+      ${('rfc' in p) && p.requiere_factura === true ? `<div class="form-campo"><label>RFC del cliente</label><input type="text" id="ed-rfc" maxlength="13" value="${esc(p.rfc||'')}" style="text-transform:uppercase"></div>` : ''}
       ${'financiado' in p ? `<div class="form-campo"><label>¿Financiado?</label>
         <select id="ed-financiado">
           <option value="no" ${p.financiado!==true?'selected':''}>No</option>
@@ -1385,6 +1388,7 @@ async function guardarEdicion(id) {
     bateria_qty: tieneBateria ? parseInt(document.getElementById('ed-bateria-qty').value)||1 : null,
     inversor_bateria: tieneBateria ? document.getElementById('ed-inversor-bateria').value : null,
   };
+  if (document.getElementById('ed-rfc')) updates.rfc = document.getElementById('ed-rfc').value.trim().toUpperCase().replace(/\s+/g,'') || null;
   if (document.getElementById('ed-financiado')) updates.financiado = document.getElementById('ed-financiado').value === 'si';
   let { error } = await db.from('proyectos').update(updates).eq('id', id);
   let faltanColumnas = false;
@@ -1471,6 +1475,9 @@ function toggleInversorOtro() {
   const otro = document.getElementById('np-inversor').value === '__otro';
   document.getElementById('np-inversor-otro-wrap').style.display = otro ? 'flex' : 'none';
 }
+function toggleRfc() {
+  document.getElementById('np-rfc-campo').style.display = document.getElementById('np-factura').value === 'si' ? 'flex' : 'none';
+}
 function abrirNuevoProyecto() { document.getElementById('modal-nuevo').classList.add('open'); }
 
 async function agregarProyecto() {
@@ -1481,6 +1488,12 @@ async function agregarProyecto() {
     document.getElementById('np-factura-campo').classList.add('error');
     document.getElementById('np-factura').focus();
     showToast('Pregunta al cliente si requiere factura','error'); return;
+  }
+  const rfc = document.getElementById('np-rfc').value.trim().toUpperCase().replace(/\s+/g,'');
+  if (factura === 'si' && !/^[A-ZÑ&0-9]{12,13}$/.test(rfc)) {
+    document.getElementById('np-rfc-campo').classList.add('error');
+    document.getElementById('np-rfc').focus();
+    showToast('Escribe el RFC del cliente (12 o 13 caracteres)','error'); return;
   }
   const financiado = document.getElementById('np-financiado').value;
   if (!financiado) {
@@ -1503,11 +1516,12 @@ async function agregarProyecto() {
     tipo: document.getElementById('np-tipo').value,
     etapa: 1,
     monto: parseFloat(document.getElementById('np-monto').value)||0,
-    cobrado: parseFloat(document.getElementById('np-anticipo').value)||0,
+    cobrado: 0, // Los pagos se registran en Finanzas › Registrar movimiento
     paneles: parseInt(document.getElementById('np-paneles').value)||0,
     inversor: inversorFinal,
     vendedor: document.getElementById('np-vendedor').value,
     requiere_factura: factura === 'si',
+    rfc: factura === 'si' ? rfc : null,
     financiado: financiado === 'si',
     levantamiento_tecnico: document.getElementById('np-levantamiento').value === 'si',
     cfe: document.getElementById('np-cfe').value,
@@ -1520,17 +1534,19 @@ async function agregarProyecto() {
   };
   let { error: errP } = await db.from('proyectos').insert(nuevo);
   let faltanColumnas = false;
-  if (errP && /requiere_factura|levantamiento_tecnico|financiado|schema cache/i.test(errP.message||'')) {
+  if (errP && /requiere_factura|levantamiento_tecnico|financiado|rfc|schema cache/i.test(errP.message||'')) {
     // Las columnas nuevas aún no existen en Supabase: guardar sin ellas y avisar
-    delete nuevo.requiere_factura; delete nuevo.levantamiento_tecnico; delete nuevo.financiado;
+    const soloRfc = /rfc/i.test(errP.message||'') && !/requiere_factura|levantamiento_tecnico|financiado/i.test(errP.message||'');
+    if (soloRfc) delete nuevo.rfc;
+    else { delete nuevo.requiere_factura; delete nuevo.levantamiento_tecnico; delete nuevo.financiado; delete nuevo.rfc; }
     ({ error: errP } = await db.from('proyectos').insert(nuevo));
     faltanColumnas = !errP;
   }
   if (errP) { showToast('Error al crear proyecto: ' + (errP.message||''),'error'); return; }
-  if (faltanColumnas) alert('El proyecto se creó, pero NO se guardó si requiere factura, si es financiado ni el levantamiento técnico: falta correr el SQL de columnas nuevas en Supabase (archivos sql/2026-12-09-nuevo-proyecto.sql y sql/2026-12-13-facturacion.sql).');
+  if (faltanColumnas) alert('El proyecto se creó, pero NO se guardaron algunos datos nuevos (RFC, factura, financiado o levantamiento): falta correr el SQL de columnas nuevas en Supabase (sql/2026-12-15-rfc.sql y anteriores).');
   showToast('Proyecto creado ✓','success');
-  ['np-nombre','np-telefono','np-paneles','np-monto','np-anticipo','np-notas','np-inversor-otro'].forEach(i=>{const e=document.getElementById(i); if(e) e.value='';});
-  document.getElementById('np-factura').value=''; document.getElementById('np-financiado').value=''; document.getElementById('np-inversor').value=''; toggleInversorOtro();
+  ['np-nombre','np-telefono','np-paneles','np-monto','np-rfc','np-notas','np-inversor-otro'].forEach(i=>{const e=document.getElementById(i); if(e) e.value='';});
+  document.getElementById('np-factura').value=''; toggleRfc(); document.getElementById('np-financiado').value=''; document.getElementById('np-inversor').value=''; toggleInversorOtro();
   cerrarModal('modal-nuevo');
   await cargarProyectos();
 }
